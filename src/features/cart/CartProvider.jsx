@@ -145,9 +145,12 @@ export function CartProvider({ children }) {
   const missing = Math.max(0, catalog.freeShipping - subtotal);
 
   const add = useCallback(
-    (key) => {
+    (key, amount = 1) => {
       const prev = itemsRef.current;
-      const qty = Math.min((prev[key] || 0) + 1, 99);
+      // No más de lo que hay en stock (ni de 99 por línea).
+      const max = Math.min(99, lineInfo(key)?.stock ?? 99);
+      const qty = Math.min((prev[key] || 0) + Math.max(1, Math.floor(amount) || 1), max);
+      if (qty <= (prev[key] || 0)) { notify(max > 0 ? `Ya tienes en tu caja todas las unidades disponibles (${max}).` : 'Este producto está agotado por ahora.', 'error'); return; }
       const next = { ...prev, [key]: qty };
       const sub = Object.entries(next).reduce((s, [k, q]) => s + (lineInfo(k)?.price || 0) * q, 0);
       const left = catalog.freeShipping - sub;

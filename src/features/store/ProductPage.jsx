@@ -71,6 +71,7 @@ export default function ProductPage() {
   const [img, setImg] = useState(0);
   const [variantId, setVariantId] = useState(null);
   const [added, setAdded] = useState(false);
+  const [qty, setQtyPick] = useState(1);
 
   const q = useQuery(productQuery(slug));
   const raw = q.data;
@@ -144,10 +145,15 @@ export default function ProductPage() {
   const stock = variant ? variant.stock : needsVariant ? p.variants.reduce((s, v) => s + v.stock, 0) : p.stock;
   const amb = raw.ambassador;
   const fav = has(p.id);
+  // Cantidad a añadir: entre 1 y lo que queda (descontando lo que ya está en la caja).
+  const inCart = lines.find((l) => l.cartKey === (variant ? variant.cartKey : p.cartKey))?.qty ?? 0;
+  const maxPick = Math.max(1, Math.min(99, stock - inCart));
+  const pick = Math.min(qty, maxPick);
 
   const addToCart = () => {
     if (needsVariant && !variant) return;
-    add(variant ? variant.cartKey : p.cartKey);
+    add(variant ? variant.cartKey : p.cartKey, pick);
+    setQtyPick(1);
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
   };
@@ -197,7 +203,7 @@ export default function ProductPage() {
                 <legend>Presentación</legend>
                 <div className="chips">
                   {p.variants.map((v) => (
-                    <button key={v.id} type="button" className={v.id === variantId ? 'on' : ''} aria-pressed={v.id === variantId} disabled={v.stock <= 0} onClick={() => { setVariantId(v.id); const k = imgs.findIndex((im) => im.url === v.attributes?.image); if (k >= 0) setImg(k); }}>
+                    <button key={v.id} type="button" className={v.id === variantId ? 'on' : ''} aria-pressed={v.id === variantId} disabled={v.stock <= 0} onClick={() => { setVariantId(v.id); setQtyPick(1); const k = imgs.findIndex((im) => im.url === v.attributes?.image); if (k >= 0) setImg(k); }}>
                       {v.name}{v.price !== p.price ? ` · ${money(v.price)}` : ''}{v.stock <= 0 ? ' · agotado' : ''}
                     </button>
                   ))}
@@ -210,6 +216,13 @@ export default function ProductPage() {
             </p>
 
             <div className="pdp-actions">
+              {stock > 0 && (
+                <span className="qty pdp-qty" role="group" aria-label="Cantidad">
+                  <button type="button" aria-label="Quitar uno" disabled={pick <= 1} onClick={() => setQtyPick(pick - 1)}>−</button>
+                  <span aria-live="polite">{pick}</span>
+                  <button type="button" aria-label="Agregar uno" disabled={pick >= maxPick} onClick={() => setQtyPick(pick + 1)}>+</button>
+                </span>
+              )}
               <button type="button" className={`btn btn-green btn-lg${added ? ' is-done' : ''}`} disabled={stock <= 0 || (needsVariant && !variant)} onClick={addToCart}>
                 <Icon name={added ? 'check' : 'bag'} size={20} stroke={2.2} />
                 {added ? 'Añadido a tu caja' : needsVariant && !variant ? 'Elige una presentación' : 'Añadir al carrito'}

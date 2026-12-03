@@ -62,17 +62,22 @@ async function token(sb: SupabaseClient, fresh = false): Promise<string> {
 }
 
 /** Petición autenticada; si el token venció (401) inicia sesión de nuevo una vez. */
-export async function hoko<T = unknown>(sb: SupabaseClient, method: 'GET' | 'POST', path: string, fields?: Record<string, string | number | undefined>): Promise<T> {
+export async function hoko<T = unknown>(sb: SupabaseClient, method: 'GET' | 'POST', path: string, fields?: Record<string, string | number | undefined>, asJson = false): Promise<T> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const t = await token(sb, attempt > 0);
-    let body: FormData | undefined;
-    if (fields) {
+    let body: FormData | string | undefined;
+    const headers: Record<string, string> = { Accept: 'application/json', Authorization: `Bearer ${t}` };
+    if (fields && asJson) {
+      // JSON conserva los números (Hoko rechaza un stock "0" enviado como texto de formulario).
+      body = JSON.stringify(Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined && v !== null)));
+      headers['Content-Type'] = 'application/json';
+    } else if (fields) {
       body = new FormData();
       for (const [k, v] of Object.entries(fields)) if (v !== undefined && v !== null) body.set(k, String(v));
     }
     const res = await fetch(`${BASE}${path}`, {
       method, body,
-      headers: { Accept: 'application/json', Authorization: `Bearer ${t}` },
+      headers,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (res.status === 401 && attempt === 0) continue;
@@ -155,7 +160,7 @@ export async function createProduct(sb: SupabaseClient, p: {
     price_by_unit: p.price,
     tax: 0,
     stock: p.stock,
-  });
+  }, true);
   const id = Number(data?.product_id ?? data?.id);
   if (!Number.isFinite(id) || id <= 0) throw new HokoError('Hoko no devolvió el ID del producto creado.');
   return id;
@@ -236,3 +241,50 @@ export const orderDetail = (sb: SupabaseClient, orderId: number) =>
 
 export const cancelOrder = (sb: SupabaseClient, orderId: number) =>
   hoko(sb, 'POST', `/member/order/cancel/${orderId}`, {});
+
+/**
+ * Crea el producto en Hoko. Hoko exige stock > 0 al crear (toma el 0 como vacío) y su API no
+ * permite bajarlo después: se crea con 1 unidad y esa unidad se deja en 0 con un "Conteo" en el
+ * panel de Hoko (Inventario de la bodega). Devuelve las unidades que Hoko dice tener: quien llama
+ * las guarda como last_amount para que la sincronización no las cuente como recibidas.
+ */
+export async function createProductEmpty(sb: SupabaseClient, p: {
+  name: string; reference: string; description?: string;
+  length: number; width: number; height: number; weight: number; price: number;
+}): Promise<{ id: number; stockId: number | null; amount: number; warning?: string }> {
+  const id = await createProduct(sb, { ...p, stock: 1 });
+  let warning: string | undefined;
+  let stockId: number | null = null;
+  let amount = 1;
+  try {
+    stockId = firstStockId(await productDetail(sb, id));
+    if (stockId) amount = await stockAmount(sb, stockId);
+  } catch (e) {
+    console.error('hoko detail tras crear', id, e);
+  }
+  if (amount > 0) warning = `queda con ${amount} u. en Hoko hasta el conteo en 0`;
+  return { id, stockId, amount, warning };
+}
+
+// ---------------------------------------------------------------------------
+// Stock REAL. Ojo: /member/product/detail y /member/product/list-with-stock devuelven el
+// "amount" guardado al crear el producto y NO reflejan los movimientos de inventario
+// (ingresos, salidas, conteos). El valor real ("calculado") está en los endpoints de stock.
+// ---------------------------------------------------------------------------
+type StockRow = { id: number; product_id?: number; amount?: number | string };
+
+/** Stocks con unidades (Hoko no lista los que están en 0). Paginado de a 20. */
+export async function listStocks(sb: SupabaseClient): Promise<StockRow[]> {
+  const out: StockRow[] = [];
+  for (let page = 1; page <= 100; page++) {
+    const r = await hoko<{ data?: StockRow[]; last_page?: number }>(sb, 'POST', `/member/stock/list?page=${page}`, { sortBy: 1 });
+    out.push(...(r?.data ?? []));
+    if (!r?.last_page || page >= r.last_page) break;
+  }
+  return out;
+}
+
+export async function stockAmount(sb: SupabaseClient, stockId: number): Promise<number> {
+  const d = await hoko<{ amount?: number | string }>(sb, 'GET', `/member/stock/detail?id=${encodeURIComponent(String(stockId))}`);
+  return Math.max(0, Math.floor(Number(d?.amount) || 0));
+}

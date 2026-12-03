@@ -402,3 +402,7 @@ img[src^="/img/ambassadors/"] { object-fit: contain !important; background: #fff
   .store-bar .sort select { width: 100%; }
   .active-chips { gap: 6px 10px; }
 }
+.pdp-qty { margin-top: 0; align-self: stretch; padding: 0 6px; }
+.pdp-qty button { width: 40px; height: 40px; font-size: 20px; }
+.pdp-qty button:disabled { opacity: 0.35; cursor: default; }
+.pdp-qty span { min-width: 30px; font-size: 17px; }
