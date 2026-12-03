@@ -5,11 +5,13 @@ import { Toast } from '../../components/Toast.jsx';
 import { PageLoader } from '../../components/PageLoader.jsx';
 import { UserMenu } from '../auth/UserMenu.jsx';
 import { useDashboard, useMyAmbassador } from './usePanel.jsx';
+import { useOpenAlerts } from '../hoko/inbounds.jsx';
 import './panel.css';
 
 const NAV = [
   ['/panel', 'Inicio', 'leaf', true],
   ['/panel/productos', 'Mis productos', 'bag'],
+  ['/panel/bodega', 'Bodega Hoko', 'truck'],
   ['/panel/pedidos', 'Por preparar', 'box'],
   ['/panel/pagos', 'Mis pagos', 'card'],
   ['/panel/perfil', 'Mi perfil', 'user'],
@@ -18,6 +20,7 @@ const NAV = [
 export default function PanelLayout() {
   const amb = useMyAmbassador();
   const dash = useDashboard();
+  const hokoAlerts = useOpenAlerts();
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -69,6 +72,7 @@ export default function PanelLayout() {
               <Icon name={icon} size={20} />
               <span>{label}</span>
               {to === '/panel/pedidos' && toPrepare > 0 && <em className="pn-count" aria-label={`${toPrepare} por preparar`}>{toPrepare}</em>}
+              {to === '/panel/bodega' && hokoAlerts.data > 0 && <em className="pn-count pn-count-err" aria-label={`${hokoAlerts.data} alertas de Hoko`}>{hokoAlerts.data}</em>}
             </NavLink>
           ))}
         </nav>

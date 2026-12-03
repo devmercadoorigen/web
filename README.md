@@ -126,6 +126,8 @@ Wompi sandbox: tarjeta aprobada `4242 4242 4242 4242`, rechazada `4111 1111 1111
 | `wompi-webhook` | Recibe los eventos de Wompi (verifica el checksum) | no |
 | `admin-users` | Invitar embajadores y activar/desactivar cuentas (solo admin) | sí |
 | `send-emails` | Envía los correos pendientes de la cola `email_outbox` | llave propia |
+| `hoko-inventory` | Crea productos en Hoko, las remisiones a su bodega y sincroniza el stock (pg_cron cada 20 min) | sesión o llave propia |
+| `hoko-orders` | Crea la orden en Hoko al pagarse un pedido con productos en su bodega, pide la guía y recibe el webhook de guías | llave propia / `?key=` |
 
 Despliegue:
 ```bash
@@ -136,10 +138,15 @@ supabase functions deploy wompi-webhook
 supabase functions deploy admin-users
 supabase functions deploy payments-config
 supabase functions deploy send-emails
+supabase functions deploy hoko-inventory
+supabase functions deploy hoko-orders
 ```
 
 Secretos (ver `supabase/functions/.env.example`): `WOMPI_TEST_*` y `WOMPI_PROD_*` (4 cada uno),
-`SITE_URL`, `ALLOWED_ORIGINS`, `RESEND_API_KEY`, `RESEND_FROM`, `EMAIL_CRON_SECRET`.
+`SITE_URL`, `ALLOWED_ORIGINS`, `RESEND_API_KEY`, `RESEND_FROM`, `EMAIL_CRON_SECRET`, `HOKO_EMAIL`, `HOKO_PASSWORD`, `HOKO_WEBHOOK_SECRET`.
+
+Webhook de Hoko (estados de las guías): en hoko.com.co > Configuraciones > Tienda > Webhooks > Crear Webhook,
+acción «Reportar actualización de la guía», URL `https://<proyecto>.supabase.co/functions/v1/hoko-orders?key=<HOKO_WEBHOOK_SECRET>`.
 
 ## 5. Wompi
 

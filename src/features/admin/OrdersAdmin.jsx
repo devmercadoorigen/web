@@ -12,6 +12,7 @@ import { Field, FormNotice } from '../auth/AuthShell.jsx';
 import { StatusPill } from '../orders/StatusPill.jsx';
 import { Timeline } from '../orders/Timeline.jsx';
 import { DataTable, Tabs, useServerTable } from './kit.jsx';
+import { DispatchBox } from '../hoko/dispatch.jsx';
 
 const STATUS_OPTIONS = Object.entries(ORDER_STATUS).map(([v, s]) => [v, s.label]);
 const ITEM_STATUS = { pendiente: ['Por preparar', 'mute'], listo_para_recoger: ['Listo para recoger', 'ocre'], recibido_en_bodega: ['En bodega', 'verde'] };
@@ -146,11 +147,12 @@ export function OrderAdminDetail() {
     queryFn: async () => {
       const { data, error: e } = await supabase
         .from('orders')
-        .select(`*, items:order_items (id, sku, name, unit_price, quantity, line_total, kit_id, item_status, ready_at, received_at,
+        .select(`*, items:order_items (id, sku, name, unit_price, quantity, line_total, kit_id, item_status, fulfillment, ready_at, received_at,
                    ambassador:ambassadors (id, brand_name, municipality:municipalities (name))),
                  history:order_status_history (status, note, created_at, changed_by),
                  payments (reference, wompi_transaction_id, status, status_message, payment_method_type, amount_in_cents, environment, created_at),
-                 user:profiles (full_name, email)`)
+                 user:profiles (full_name, email),
+                 hoko:hoko_orders (*)`)
         .eq('order_number', numero)
         .maybeSingle();
       if (e) throw e;
@@ -171,6 +173,7 @@ export function OrderAdminDetail() {
     g.items.push(it);
   }
   const notReceived = o.items.filter((i) => i.item_status !== 'recibido_en_bodega');
+  const hoko = Array.isArray(o.hoko) ? o.hoko[0] : o.hoko;
   const addr = o.shipping_address || {};
 
   const changeStatus = async () => {
@@ -250,7 +253,7 @@ export function OrderAdminDetail() {
                       <div><b>{it.name}</b><span className="sku">{it.sku}</span>{it.kit_id && <span className="tag">Kit</span>}</div>
                       <span className="muted">{it.quantity} × {money(it.unit_price)}</span>
                       <span className="item-status">
-                        <span className={`pill pill-${ITEM_STATUS[it.item_status][1]}`}>{ITEM_STATUS[it.item_status][0]}</span>
+                        {it.fulfillment === 'hoko' ? <span className="pill pill-cielo">Sale de Hoko</span> : <span className={`pill pill-${ITEM_STATUS[it.item_status][1]}`}>{ITEM_STATUS[it.item_status][0]}</span>}
                         {it.item_status !== 'recibido_en_bodega' && ['pagado', 'preparando'].includes(o.status) && (
                           <button type="button" className="link-btn" onClick={() => receive([it.id])}>Recibido</button>
                         )}
@@ -291,6 +294,13 @@ export function OrderAdminDetail() {
         </div>
 
         <aside className="order-side">
+          {hoko && (
+            <section className="panel">
+              <h2 className="panel-title">Despacho desde Hoko</h2>
+              {o.items.some((i) => i.fulfillment !== 'hoko') && <p className="muted small">Pedido mixto: Hoko despacha solo sus productos; el resto sigue el camino de siempre y el estado lo cambias tú.</p>}
+              <DispatchBox d={hoko} />
+            </section>
+          )}
           <section className="panel">
             <h2 className="panel-title">Cliente</h2>
             <dl className="kv">

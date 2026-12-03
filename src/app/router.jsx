@@ -95,6 +95,8 @@ export const router = createBrowserRouter([
           { path: 'productos', lazy: page(() => import('../features/ambassador-panel/ProductsPage.jsx')) },
           { path: 'productos/nuevo', lazy: page(() => import('../features/ambassador-panel/ProductEditor.jsx')) },
           { path: 'productos/:id', lazy: page(() => import('../features/ambassador-panel/ProductEditor.jsx')) },
+          { path: 'bodega', lazy: page(() => import('../features/ambassador-panel/WarehousePage.jsx')) },
+          { path: 'bodega/nueva', lazy: page(() => import('../features/ambassador-panel/WarehousePage.jsx'), 'NewInboundPage') },
           { path: 'pedidos', lazy: page(() => import('../features/ambassador-panel/OrdersPage.jsx')) },
           { path: 'pagos', lazy: page(() => import('../features/ambassador-panel/PayoutsPage.jsx')) },
           { path: 'perfil', lazy: page(() => import('../features/ambassador-panel/ProfilePage.jsx')) },
@@ -102,6 +104,13 @@ export const router = createBrowserRouter([
         ],
       },
     ],
+  },
+  // Hoja de remisión para Hoko (embajador dueño o admin; la RLS decide qué ve). Sin layout: se imprime.
+  {
+    path: '/remision/:id',
+    HydrateFallback: PageLoader,
+    element: <RequireAuth><RequireRole roles={['embajador', 'admin']} /></RequireAuth>,
+    children: [{ index: true, lazy: page(() => import('../features/hoko/InboundSheet.jsx')) }],
   },
   // Administración: fuera del layout de la tienda y en su propio bundle.
   {
@@ -123,6 +132,7 @@ export const router = createBrowserRouter([
           { path: 'embajadores/nuevo', lazy: page(() => import('../features/admin/AmbassadorsAdmin.jsx'), 'AmbassadorAdmin') },
           { path: 'embajadores/:id', lazy: page(() => import('../features/admin/AmbassadorsAdmin.jsx'), 'AmbassadorAdmin') },
           { path: 'solicitudes', lazy: page(() => import('../features/admin/AmbassadorsAdmin.jsx'), 'ApplicationsPage') },
+          { path: 'bodega', lazy: page(() => import('../features/admin/HokoAdmin.jsx')) },
           { path: 'liquidaciones', lazy: page(() => import('../features/admin/PayoutsAdmin.jsx')) },
           { path: 'pagos', lazy: page(() => import('../features/admin/PaymentsAdmin.jsx')) },
           { path: 'kits', lazy: page(() => import('../features/admin/KitsAdmin.jsx'), 'KitsList') },

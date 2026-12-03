@@ -460,3 +460,11 @@ verify_jwt = false
 # Lo llama pg_cron con EMAIL_CRON_SECRET (no es un JWT); valida su propia llave.
 [functions.send-emails]
 verify_jwt = false
+
+# Inventario en Hoko: pg_cron la llama con EMAIL_CRON_SECRET; el panel, con la sesión.
+[functions.hoko-inventory]
+verify_jwt = false
+
+# Despacho desde Hoko: pg_cron (EMAIL_CRON_SECRET), el admin (sesión) y el webhook de Hoko (?key=HOKO_WEBHOOK_SECRET).
+[functions.hoko-orders]
+verify_jwt = false

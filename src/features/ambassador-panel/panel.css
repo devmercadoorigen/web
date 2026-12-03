@@ -164,3 +164,41 @@ a.kpi:hover { transform: translateY(-2px); }
 .crop-area { position: relative; height: min(70vw, 380px); border-radius: 20px; overflow: hidden; background: #111; }
 .crop-zoom { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 14px; }
 .crop-zoom input { flex: 1; accent-color: var(--verde); }
+
+/* ---- Bodega Hoko (remisiones) ---- */
+.pn-count-err { background: #B3261E; color: #fff; }
+.pn-callout-err { background: #FDECEA; color: #8C1D18; box-shadow: 0 14px 30px -18px rgba(179, 38, 30, 0.7); }
+.prod-inb { font-size: 12.5px; font-weight: 800; color: #8A6400; text-decoration: none; }
+.prod-inb:hover { text-decoration: underline; }
+.inb-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.inb-steps li { padding: 14px 16px; border-radius: var(--r); background: #fff; box-shadow: var(--sh-1); font-size: 14.5px; line-height: 1.4; color: var(--ink-2); }
+.inb-steps b { color: var(--verde); font-size: 18px; margin-right: 4px; }
+.inb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.inb { display: grid; gap: 12px; padding: 18px 20px; border-radius: var(--r); background: #fff; box-shadow: var(--sh-1); }
+.inb-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.inb-info { display: grid; gap: 4px; min-width: 0; }
+.inb-code { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; font-weight: 700; color: var(--muted); }
+.inb-name { font-size: 17px; line-height: 1.3; }
+.inb-nums { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0; }
+.inb-nums div { display: grid; gap: 2px; }
+.inb-nums dt { font-size: 12.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.inb-nums dd { margin: 0; font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.inb-nums dd.sm { font-size: 14.5px; font-weight: 700; }
+.inb-nums dd.warn { color: #B3261E; }
+.inb-when { display: block; font-size: 12.5px; font-weight: 600; opacity: 0.8; margin-top: 2px; }
+.inb-resolve { display: inline-block; margin-top: 4px; }
+.inb-closed summary { cursor: pointer; font-weight: 800; font-size: 14px; color: var(--ink-2); }
+.inb-closed ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+.inb-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.inb-send { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.inb-send input { min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--bg-2); font: inherit; min-width: 240px; }
+.inb-alert-form { flex-basis: 100%; padding: 16px; border-radius: 16px; background: var(--bg-2); }
+@media (max-width: 860px) {
+  .inb-steps { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 520px) {
+  .inb-steps { grid-template-columns: 1fr; }
+  .inb-top { flex-direction: column; }
+}
+.dispatch { display: grid; gap: 10px; }
+.dispatch-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

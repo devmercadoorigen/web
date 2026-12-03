@@ -17,7 +17,7 @@ export function useMyProducts(ambassadorId) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('products')
-        .select('id, sku, name, price, stock, status, rejection_reason, sales_count, updated_at, mockup, category:categories (name), images:product_images (thumb_url, url, sort_order)')
+        .select('id, sku, name, price, stock, inventory_source, status, rejection_reason, sales_count, updated_at, mockup, category:categories (name), images:product_images (thumb_url, url, sort_order), inbounds:hoko_inbounds (quantity, received_qty, status)')
         .eq('ambassador_id', ambassadorId)
         .order('updated_at', { ascending: false });
       if (error) throw error;
@@ -123,11 +123,16 @@ export default function ProductsPage() {
                 </div>
                 <div className="prod-nums">
                   <b>{money(p.price)}</b>
-                  <span className={p.stock <= 3 ? 'low' : ''}>{p.stock} en stock</span>
+                  <span className={p.stock <= 3 ? 'low' : ''}>{p.stock} {p.inventory_source === 'hoko' ? 'en bodega Hoko' : 'en stock'}</span>
+                  {(() => {
+                    const pend = (p.inbounds || []).filter((r) => ['por_enviar', 'en_revision', 'con_novedad'].includes(r.status)).reduce((s, r) => s + Math.max(0, r.quantity - r.received_qty), 0);
+                    return pend > 0 ? <Link to="/panel/bodega" className="prod-inb">+{pend} por recibir en Hoko</Link> : null;
+                  })()}
                 </div>
                 <ProductStatus status={p.status} />
                 <div className="prod-actions">
                   <Link to={`/panel/productos/${p.id}`} className="link-btn">{p.status === 'rechazado' ? 'Corregir' : 'Editar'}</Link>
+                  {p.inventory_source === 'hoko' && ['pendiente', 'aprobado', 'inactivo'].includes(p.status) && <Link to={`/panel/bodega/nueva?producto=${p.id}`} className="link-btn">Enviar a Hoko</Link>}
                   {p.status === 'aprobado' && <button type="button" className="link-btn" onClick={() => pause.mutate({ id: p.id, paused: true })}>Pausar</button>}
                   {p.status === 'inactivo' && <button type="button" className="link-btn" onClick={() => pause.mutate({ id: p.id, paused: false })}>Reactivar</button>}
                   {['borrador', 'rechazado'].includes(p.status) && !p.sales_count && (

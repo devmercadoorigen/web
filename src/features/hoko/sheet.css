@@ -1,0 +1,64 @@
+/* Hoja de remisión para Hoko (pantalla + impresión carta/A4) */
+html.sheet-page body { background: #EDEBE4; }
+.sheet-wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; display: grid; gap: 20px; color: #111; }
+.sheet-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 18px; border-radius: 16px; background: #fff; font-weight: 700; }
+.sheet-empty { min-height: 60vh; display: grid; place-items: center; align-content: center; gap: 12px; text-align: center; }
+
+.sheet { position: relative; background: #fff; padding: 36px 40px; border-radius: 6px; box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.4); display: grid; gap: 18px; font-size: 14px; line-height: 1.45; }
+.sheet h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 6px; color: #444; }
+.sheet p { margin: 0; }
+.sheet-void { position: absolute; inset: 40% 0 auto; text-align: center; font-size: 34px; font-weight: 900; color: rgba(179, 38, 30, 0.55); transform: rotate(-12deg); pointer-events: none; }
+
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 3px solid #111; padding-bottom: 14px; }
+.sheet-head img { height: 48px; width: auto; }
+.sheet-title { display: grid; justify-items: end; text-align: right; font-weight: 700; }
+.sheet-code { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 26px; letter-spacing: 0.02em; }
+
+.sheet-key { display: grid; grid-template-columns: repeat(4, 1fr); border: 2px solid #111; border-radius: 6px; }
+.sheet-key div { display: grid; gap: 2px; padding: 10px 12px; border-left: 1px solid #111; }
+.sheet-key div:first-child { border-left: 0; }
+.sheet-key span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #444; font-weight: 700; }
+.sheet-key b { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 22px; word-break: break-all; }
+
+.sheet-table { width: 100%; border-collapse: collapse; }
+.sheet-table th, .sheet-table td { border: 1px solid #999; padding: 8px 10px; text-align: left; vertical-align: top; }
+.sheet-table th { background: #F2F0EA; font-size: 12px; }
+.sheet-table .num { text-align: right; font-weight: 800; font-size: 16px; }
+.sheet-dims { color: #333; }
+
+.sheet-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.sheet-notes { padding: 10px 12px; background: #F2F0EA; border-radius: 6px; }
+.sheet-hoko { border: 2px dashed #111; border-radius: 6px; padding: 14px 16px; display: grid; gap: 10px; }
+.sheet-hoko ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.sheet-sign { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 16px; margin-top: 18px; }
+.sheet-sign div { border-top: 1px solid #111; padding-top: 4px; font-size: 12px; color: #444; }
+.sheet-foot { font-size: 12px; color: #555; }
+
+.sheet-cut { font-weight: 700; }
+.labels { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.label { display: grid; gap: 3px; padding: 14px 16px; border: 1px dashed #777; min-height: 170px; align-content: start; break-inside: avoid; }
+.label-top { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 800; }
+.label-code { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 24px; }
+.label-prod { font-weight: 800; font-size: 15px; }
+.label-box { margin-top: 6px; font-size: 18px; }
+
+@media (max-width: 640px) {
+  .sheet { padding: 22px 18px; }
+  .sheet-key { grid-template-columns: 1fr 1fr; }
+  .sheet-key div:nth-child(3) { border-left: 0; }
+  .sheet-key div:nth-child(n+3) { border-top: 1px solid #111; }
+  .sheet-cols, .labels { grid-template-columns: 1fr; }
+}
+
+@media print {
+  @page { margin: 12mm; }
+  html.sheet-page body { background: #fff; }
+  .no-print { display: none !important; }
+  .sheet-wrap { padding: 0; max-width: none; gap: 0; }
+  .sheet { box-shadow: none; padding: 0; border-radius: 0; }
+  .sheet-labels { break-before: page; }
+  .sheet-key { grid-template-columns: repeat(4, 1fr); }
+  .sheet-cols, .labels { grid-template-columns: 1fr 1fr; }
+  .sheet-key div:nth-child(n+3) { border-top: 0; }
+  .sheet-key div:nth-child(3) { border-left: 1px solid #111; }
+}

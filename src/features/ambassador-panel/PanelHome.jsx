@@ -4,6 +4,7 @@ import { useTitle } from '../../lib/useTitle.js';
 import { Icon } from '../../components/ui.jsx';
 import { firstName, useAuth } from '../auth/AuthProvider.jsx';
 import { useDashboard } from './usePanel.jsx';
+import { useOpenAlerts } from '../hoko/inbounds.jsx';
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
@@ -23,6 +24,7 @@ export default function PanelHome() {
   const { amb } = useOutletContext();
   const { profile, user } = useAuth();
   const q = useDashboard();
+  const hokoAlerts = useOpenAlerts();
   const d = q.data;
 
   if (q.isLoading || !d) return <div className="kpi-grid">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 120 }} />)}</div>;
@@ -44,6 +46,17 @@ export default function PanelHome() {
           <div>
             <b>Tienes {d.to_prepare} {d.to_prepare === 1 ? 'producto' : 'productos'} por preparar</b>
             <span>Alístalos y márcalos como listos para que pasemos a recogerlos.</span>
+          </div>
+          <Icon name="arrow" size={20} stroke={2.4} />
+        </Link>
+      )}
+
+      {hokoAlerts.data > 0 && (
+        <Link to="/panel/bodega" className="pn-callout pn-callout-err">
+          <Icon name="shield" size={24} />
+          <div>
+            <b>Hoko reportó {hokoAlerts.data === 1 ? 'una novedad' : `${hokoAlerts.data} novedades`} con tus envíos</b>
+            <span>Revisa qué pasó en Bodega Hoko.</span>
           </div>
           <Icon name="arrow" size={20} stroke={2.4} />
         </Link>

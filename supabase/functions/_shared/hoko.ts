@@ -123,3 +123,116 @@ export async function syncCities(sb: SupabaseClient): Promise<number> {
   }
   return rows.length;
 }
+
+// ---------------------------------------------------------------------------
+// Inventario (productos propios en la bodega de Hoko)
+//   · POST /member/product/create          -> product_id (con su stock inicial)
+//   · GET  /member/product/detail?id=      -> producto con sus stocks (id = stock_id, amount)
+//   · GET  /member/product/list-with-stock -> productos con stock > 0 (stock_id, amount)
+//   · GET  /member/cellar/list             -> bodegas de la tienda
+// ---------------------------------------------------------------------------
+
+export type HokoStock = { id?: number; stock_id?: number; cellar_id?: number; amount?: number | string };
+export type HokoProduct = { id: number; name?: string; reference?: string; stock?: HokoStock[] };
+export type HokoCellar = { id: number; name?: string; address?: string; city_id?: number; city_name?: string };
+
+/** Crea el producto en Hoko y devuelve su product_id. Las medidas van en cm y el peso en kg. */
+export async function createProduct(sb: SupabaseClient, p: {
+  name: string; reference: string; description?: string;
+  length: number; width: number; height: number; weight: number;
+  price: number; stock: number;
+}): Promise<number> {
+  const data = await hoko<{ product_id?: number; id?: number }>(sb, 'POST', '/member/product/create', {
+    name: p.name.slice(0, 250),
+    reference: p.reference.slice(0, 255),
+    description: p.description?.slice(0, 2000),
+    height: p.height,
+    width: p.width,
+    length: p.length,
+    weight: p.weight,
+    minimal_price: p.price,
+    price_dropshipping: p.price,
+    price_by_unit: p.price,
+    tax: 0,
+    stock: p.stock,
+  });
+  const id = Number(data?.product_id ?? data?.id);
+  if (!Number.isFinite(id) || id <= 0) throw new HokoError('Hoko no devolvió el ID del producto creado.');
+  return id;
+}
+
+export const productDetail = (sb: SupabaseClient, id: number) =>
+  hoko<HokoProduct>(sb, 'GET', `/member/product/detail?id=${encodeURIComponent(String(id))}`);
+
+/** Productos con stock > 0. Hoko responde error cuando la tienda no tiene productos: eso es una lista vacía. */
+export async function listWithStock(sb: SupabaseClient): Promise<HokoProduct[]> {
+  try {
+    const data = await hoko<HokoProduct[] | { data?: HokoProduct[] }>(sb, 'GET', '/member/product/list-with-stock');
+    if (Array.isArray(data)) return data;
+    if (Array.isArray((data as { data?: HokoProduct[] })?.data)) return (data as { data: HokoProduct[] }).data;
+    throw new HokoError('Hoko devolvió un listado de productos que no entendemos.');
+  } catch (e) {
+    if (e instanceof HokoError && /no tienes productos/i.test(e.message)) return [];
+    throw e;
+  }
+}
+
+export async function cellars(sb: SupabaseClient): Promise<HokoCellar[]> {
+  const data = await hoko<{ cellars?: HokoCellar[] }>(sb, 'GET', '/member/cellar/list');
+  return Array.isArray(data?.cellars) ? data.cellars : [];
+}
+
+/** Unidades de un producto sumando todas sus bodegas. */
+export const totalAmount = (p: HokoProduct) =>
+  (p.stock ?? []).reduce((s, x) => s + Math.max(0, Math.floor(Number(x.amount) || 0)), 0);
+
+export const firstStockId = (p: HokoProduct) => {
+  const s = (p.stock ?? [])[0];
+  const id = Number(s?.stock_id ?? s?.id);
+  return Number.isFinite(id) && id > 0 ? id : null;
+};
+
+// ---------------------------------------------------------------------------
+// Órdenes (despacho desde la bodega de Hoko)
+//   · POST /member/order/create                -> order_id
+//   · POST /member/order/generate-guide/{id}   -> solicitud encolada (asíncrona)
+//   · GET  /member/order/{id}                  -> orden con su guía (máx. 60/min)
+//   · POST /member/order/cancel/{id}           -> solo sin guía o con guía en estado 1 o 18
+// ---------------------------------------------------------------------------
+
+export type HokoOrderDetail = {
+  id: number; delivery_state?: string | null; courier_id?: number;
+  guide?: { id?: number; number?: string; state?: number | string; total_freight_store?: number } | null;
+  guide_pdf?: string | null; guide_sticker_pdf?: string | null;
+};
+
+export async function createOrder(sb: SupabaseClient, o: {
+  customer: { name: string; email: string; identification?: string; phone: string; address: string; city_id: number };
+  stocks: Record<string, { amount: number; price: number }>;
+  courierId: number; contain: string; declaredValue: number; externalId: string;
+  measures: { height: number; width: number; length: number; weight: number };
+}): Promise<number> {
+  const m = o.measures;
+  const data = await hoko<{ order_id?: number }>(sb, 'POST', '/member/order/create', {
+    customer: JSON.stringify(o.customer),
+    stocks: JSON.stringify(o.stocks),
+    payment: 1,
+    courier_id: o.courierId,
+    contain: o.contain.slice(0, 39),
+    measures: JSON.stringify({ height: String(m.height), width: String(m.width), length: String(m.length), weight: String(m.weight) }),
+    declared_value: Math.max(10000, Math.round(o.declaredValue)),
+    external_id: o.externalId.slice(0, 24),
+  });
+  const id = Number(data?.order_id);
+  if (!Number.isFinite(id) || id <= 0) throw new HokoError('Hoko no devolvió el ID de la orden.');
+  return id;
+}
+
+export const generateGuide = (sb: SupabaseClient, orderId: number) =>
+  hoko(sb, 'POST', `/member/order/generate-guide/${orderId}`, {});
+
+export const orderDetail = (sb: SupabaseClient, orderId: number) =>
+  hoko<HokoOrderDetail>(sb, 'GET', `/member/order/${orderId}`);
+
+export const cancelOrder = (sb: SupabaseClient, orderId: number) =>
+  hoko(sb, 'POST', `/member/order/cancel/${orderId}`, {});
