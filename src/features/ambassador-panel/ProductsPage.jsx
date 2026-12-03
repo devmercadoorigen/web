@@ -9,7 +9,7 @@ import { Icon, ProductArt } from '../../components/ui.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { PRODUCT_STATUS, ProductStatus } from './usePanel.jsx';
 
-const FILTERS = [['todos', 'Todos'], ['aprobado', 'Publicados'], ['pendiente', 'En revisión'], ['rechazado', 'Rechazados'], ['borrador', 'Borradores'], ['inactivo', 'Pausados']];
+const FILTERS = [['todos', 'Todos'], ['aprobado', 'Publicados'], ['rechazado', 'Rechazados'], ['borrador', 'Borradores'], ['inactivo', 'Pausados']];
 
 export function useMyProducts(ambassadorId) {
   return useQuery({
@@ -60,7 +60,7 @@ export default function ProductsPage() {
     mutationFn: async (id) => {
       const { error, count } = await supabase.from('products').delete({ count: 'exact' }).eq('id', id);
       if (error) throw error;
-      if (!count) throw new Error('Solo puedes borrar borradores o productos rechazados sin ventas.');
+      if (!count) throw new Error('Solo puedes borrar productos que no se hayan vendido.');
     },
     onSuccess: () => { refresh(); notify('Producto eliminado'); },
     onError: (e) => notify(e.message || friendlyError(e), 'error'),
@@ -77,7 +77,7 @@ export default function ProductsPage() {
       <header className="pn-head pn-head-row">
         <div>
           <h1>Mis productos</h1>
-          <p className="muted">Cada producto nuevo o cambio importante lo revisa Mercado Origen antes de publicarse.</p>
+          <p className="muted">Tus productos se publican al guardarlos y se crean solos en la bodega de Hoko. Se ven agotados hasta que Hoko reciba tu mercancía.</p>
         </div>
         <Link to="/panel/productos/nuevo" className="btn btn-green"><Icon name="bag" size={18} />Subir producto</Link>
       </header>
@@ -135,8 +135,8 @@ export default function ProductsPage() {
                   {p.inventory_source === 'hoko' && ['pendiente', 'aprobado', 'inactivo'].includes(p.status) && <Link to={`/panel/bodega/nueva?producto=${p.id}`} className="link-btn">Enviar a Hoko</Link>}
                   {p.status === 'aprobado' && <button type="button" className="link-btn" onClick={() => pause.mutate({ id: p.id, paused: true })}>Pausar</button>}
                   {p.status === 'inactivo' && <button type="button" className="link-btn" onClick={() => pause.mutate({ id: p.id, paused: false })}>Reactivar</button>}
-                  {['borrador', 'rechazado'].includes(p.status) && !p.sales_count && (
-                    <button type="button" className="link-btn danger" onClick={() => window.confirm(`¿Eliminar "${p.name}"? No se puede deshacer.`) && remove.mutate(p.id)}>Eliminar</button>
+                  {!p.sales_count && (
+                    <button type="button" className="link-btn danger" onClick={() => window.confirm(`¿Eliminar "${p.name}"? También se borra de la bodega de Hoko. No se puede deshacer.`) && remove.mutate(p.id)}>Eliminar</button>
                   )}
                 </div>
               </li>

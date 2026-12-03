@@ -121,7 +121,6 @@ export const router = createBrowserRouter([
         lazy: page(() => import('../features/admin/AdminLayout.jsx')),
         children: [
           { index: true, lazy: page(() => import('../features/admin/Dashboard.jsx')) },
-          { path: 'aprobaciones', lazy: page(() => import('../features/admin/ApprovalsPage.jsx')) },
           { path: 'pedidos', lazy: page(() => import('../features/admin/OrdersAdmin.jsx'), 'OrdersList') },
           { path: 'pedidos/:numero', lazy: page(() => import('../features/admin/OrdersAdmin.jsx'), 'OrderAdminDetail') },
           { path: 'productos', lazy: page(() => import('../features/admin/ProductsAdmin.jsx'), 'ProductsList') },

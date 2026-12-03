@@ -62,7 +62,7 @@ async function token(sb: SupabaseClient, fresh = false): Promise<string> {
 }
 
 /** Petición autenticada; si el token venció (401) inicia sesión de nuevo una vez. */
-export async function hoko<T = unknown>(sb: SupabaseClient, method: 'GET' | 'POST', path: string, fields?: Record<string, unknown>, asJson = false): Promise<T> {
+export async function hoko<T = unknown>(sb: SupabaseClient, method: 'GET' | 'POST' | 'DELETE', path: string, fields?: Record<string, unknown>, asJson = false): Promise<T> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const t = await token(sb, attempt > 0);
     let body: FormData | string | undefined;
@@ -305,4 +305,15 @@ export async function listStocks(sb: SupabaseClient): Promise<StockRow[]> {
 export async function stockAmount(sb: SupabaseClient, stockId: number): Promise<number> {
   const d = await hoko<{ amount?: number | string }>(sb, 'GET', `/member/stock/detail?id=${encodeURIComponent(String(stockId))}`);
   return Math.max(0, Math.floor(Number(d?.amount) || 0));
+}
+
+/** Borra el producto en Hoko (irreversible). Si ya no existe allá, se da por borrado. */
+export async function deleteProduct(sb: SupabaseClient, id: number): Promise<'borrado' | 'no existía'> {
+  try {
+    await hoko(sb, 'DELETE', `/member/product/delete?product_id=${encodeURIComponent(String(id))}`);
+    return 'borrado';
+  } catch (e) {
+    if (e instanceof HokoError && (e.status === 404 || /no existe|not found|no encontrado/i.test(e.message))) return 'no existía';
+    throw e;
+  }
 }

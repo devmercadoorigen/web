@@ -12,7 +12,6 @@ import './admin.css';
 const NAV = [
   ['Operación', [
     ['/admin', 'Resumen', 'sun', true],
-    ['/admin/aprobaciones', 'Aprobaciones', 'check', false, 'pending'],
     ['/admin/pedidos', 'Pedidos', 'box'],
     ['/admin/bodega', 'Bodega Hoko', 'truck', false, 'hoko'],
     ['/admin/liquidaciones', 'Liquidaciones', 'card'],
@@ -52,12 +51,11 @@ export default function AdminLayout() {
     queryKey: ['admin', 'counts'],
     refetchInterval: 60_000,
     queryFn: async () => {
-      const [p, a, h] = await Promise.all([
-        supabase.from('products').select('id', { count: 'exact', head: true }).eq('status', 'pendiente'),
+      const [a, h] = await Promise.all([
         supabase.from('ambassador_applications').select('id', { count: 'exact', head: true }).eq('status', 'nueva'),
         supabase.from('hoko_inbound_alerts').select('id', { count: 'exact', head: true }).is('resolved_at', null),
       ]);
-      return { pending: p.count || 0, apps: a.count || 0, hoko: h.count || 0 };
+      return { apps: a.count || 0, hoko: h.count || 0 };
     },
   });
 

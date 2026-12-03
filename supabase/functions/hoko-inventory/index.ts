@@ -8,7 +8,7 @@
 //       embajador con el botón "Actualizar" (máx. una vez por minuto).
 import { admin, cors, fail, json, sessionUser, siteUrl } from '../_shared/http.ts';
 import {
-  cellars, createProductEmpty, firstStockId, HokoError, hokoConfigured, listStocks, productDetail, stockAmount,
+  cellars, createProductEmpty, deleteProduct, firstStockId, HokoError, hokoConfigured, listStocks, productDetail, stockAmount,
 } from '../_shared/hoko.ts';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
@@ -53,6 +53,16 @@ Deno.serve(async (req) => {
         await sb.from('audit_log').insert({ actor_id: user.id, action: 'hoko_inventory_sync', entity: 'hoko_items', entity_id: 'all', payload: res });
       }
       return json(req, res);
+    }
+
+    if (body.action === 'process_products') {
+      // Cola de productos (crear/borrar en Hoko). Solo pg_cron o un admin.
+      if (!fromCron) {
+        const user = await sessionUser(req, sb);
+        const { data: me } = user ? await sb.from('profiles').select('role, is_active').eq('id', user.id).single() : { data: null };
+        if (me?.role !== 'admin' || !me.is_active) return fail(req, 'Solo los administradores pueden hacer esto.', 403);
+      }
+      return json(req, await processProducts(sb));
     }
 
     if (body.action === 'bootstrap') {
@@ -304,4 +314,84 @@ async function imageUrls(sb: SupabaseClient, productId: string): Promise<string[
   // El dominio sin www redirige; se usa la URL final para que Hoko no dependa de la redirección.
   const base = siteUrl().replace('://mercado-origen.com', '://www.mercado-origen.com');
   return (data ?? []).map((i) => (/^https?:\/\//.test(i.url) ? i.url : base + i.url));
+}
+
+// ---------------------------------------------------------------------------
+// Cola hoko_product_queue: "ensure" deja en Hoko exactamente lo que debe existir para el
+// producto (uno por presentación, o uno solo si no tiene); "delete" borra en Hoko.
+async function processProducts(sb: SupabaseClient) {
+  const { data: jobs, error } = await sb.from('hoko_product_queue').select('*')
+    .is('done_at', null).lte('next_attempt_at', new Date().toISOString())
+    .order('id').limit(10);
+  if (error) throw error;
+  const { data: set } = await sb.from('shipping_settings').select('default_item_weight_g').maybeSingle();
+  const results: string[] = [];
+  for (const job of jobs ?? []) {
+    try {
+      const msg = job.action === 'delete'
+        ? `Hoko #${job.hoko_product_id}: ${await deleteProduct(sb, job.hoko_product_id)}`
+        : await ensureProduct(sb, job.product_id, set?.default_item_weight_g || 500);
+      await sb.from('hoko_product_queue').update({ done_at: new Date().toISOString(), last_error: null }).eq('id', job.id);
+      results.push(msg);
+    } catch (e) {
+      const attempts = (job.attempts ?? 0) + 1;
+      const msg = (e as Error).message ?? String(e);
+      console.error('hoko product queue', job.id, msg);
+      // 6 intentos con espera creciente; después queda para revisión (last_error, sin done_at).
+      await sb.from('hoko_product_queue').update({
+        attempts, last_error: msg.slice(0, 500),
+        next_attempt_at: new Date(Date.now() + (attempts >= 6 ? 7 * 24 * 3600_000 : Math.min(60, 2 ** attempts) * 60_000)).toISOString(),
+      }).eq('id', job.id);
+      results.push(`error: ${msg}`);
+      if (e instanceof HokoError && [401, 403, 429].includes(e.status)) break;
+    }
+  }
+  return { processed: jobs?.length ?? 0, results };
+}
+
+async function ensureProduct(sb: SupabaseClient, productId: string, defaultWeight: number): Promise<string> {
+  const { data: p } = await sb.from('products')
+    .select('id, sku, name, short_description, price, weight_grams, length_cm, width_cm, height_cm, inventory_source, ambassador:ambassadors (brand_name), variants:product_variants (id, sku, name, price_override)')
+    .eq('id', productId).maybeSingle();
+  if (!p) return 'el producto ya no existe';
+  if (p.inventory_source !== 'hoko') return 'inventario propio: no va a Hoko';
+  const { data: items } = await sb.from('hoko_items').select('id, variant_id, hoko_product_id, last_amount').eq('product_id', productId);
+  const variants = (p.variants ?? []) as any[];
+  const wanted = variants.length ? variants.map((v) => v.id as string) : [null];
+  const out: string[] = [];
+
+  // Sobrantes: p. ej. el producto sin presentaciones al que luego se le agregaron. Solo se
+  // borran si nunca tuvieron remisiones (con remisiones el stock en Hoko es mercancía real).
+  for (const it of items ?? []) {
+    if (wanted.includes(it.variant_id ?? null)) continue;
+    const { count } = await sb.from('hoko_inbounds').select('id', { count: 'exact', head: true }).eq('hoko_item_id', it.id);
+    if (count) { out.push(`Hoko #${it.hoko_product_id} se conserva (tiene remisiones)`); continue; }
+    await sb.from('hoko_items').delete().eq('id', it.id);   // el trigger encola el borrado en Hoko
+    out.push(`Hoko #${it.hoko_product_id} sobrante: se borra`);
+  }
+
+  const have = new Set((items ?? []).map((i) => i.variant_id ?? null));
+  const images = await imageUrls(sb, productId);
+  for (const vid of wanted) {
+    if (have.has(vid)) continue;
+    const v = vid ? variants.find((x) => x.id === vid) : null;
+    const sku: string = v?.sku ?? p.sku;
+    const reference = sku.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    const grams = p.weight_grams || defaultWeight;
+    const r = await createProductEmpty(sb, {
+      name: v ? `${p.name} · ${v.name}` : p.name,
+      reference,
+      description: p.short_description ?? `${p.name} — ${(p.ambassador as any)?.brand_name ?? 'Mercado Origen'} (Mercado Origen)`,
+      length: Number(p.length_cm) || 10, width: Number(p.width_cm) || 10, height: Number(p.height_cm) || 10,
+      weight: Math.max(1, Math.ceil(grams / 1000)),
+      price: v?.price_override ?? p.price,
+      images,
+    });
+    const { error } = await sb.from('hoko_items').insert({
+      product_id: p.id, variant_id: vid, hoko_product_id: r.id, hoko_stock_id: r.stockId, hoko_reference: reference, last_amount: r.amount,
+    });
+    if (error) throw new Error(`Creado en Hoko (#${r.id}) pero no se guardó aquí: ${error.message}`);
+    out.push(`${sku} → Hoko #${r.id} (fotos en Hoko: ${r.images})`);
+  }
+  return out.join(' · ') || 'ya estaba completo en Hoko';
 }

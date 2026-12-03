@@ -61,14 +61,6 @@ export default function Dashboard() {
         </Link>
       )}
 
-      {d.pending_products > 0 && (
-        <Link to="/admin/aprobaciones" className="pn-callout">
-          <Icon name="check" size={24} />
-          <div><b>{d.pending_products} {d.pending_products === 1 ? 'producto espera' : 'productos esperan'} tu aprobación</b><span>Los embajadores no venden hasta que los revises.</span></div>
-          <Icon name="arrow" size={20} stroke={2.4} />
-        </Link>
-      )}
-
       <div className="kpi-grid">
         <Kpi icon="bag" label="Ventas hoy" value={money(d.sales.today)} tone="verde" />
         <Kpi icon="bag" label="Esta semana" value={money(d.sales.week)} />
@@ -76,7 +68,6 @@ export default function Dashboard() {
         <Kpi icon="card" label="Ticket promedio" value={money(d.sales.aov_month)} hint="Pedidos pagados este mes" />
         <Kpi icon="shield" label="Aprobación de pagos" value={d.approval_rate === null ? '—' : `${d.approval_rate}%`} hint={`${d.payments_30d} pagos finalizados en 30 días`} />
         <Kpi icon="user" label="Clientes nuevos" value={d.new_customers.month} hint={`${d.new_customers.week} esta semana`} to="/admin/usuarios" />
-        <Kpi icon="check" label="Por aprobar" value={d.pending_products} tone={d.pending_products ? 'ocre' : undefined} to="/admin/aprobaciones" hint="Productos en revisión" />
         <Kpi icon="leaf" label="Solicitudes nuevas" value={d.new_applications} tone={d.new_applications ? 'ocre' : undefined} to="/admin/solicitudes" hint="Quiero ser embajador" />
       </div>
 
