@@ -27,8 +27,10 @@ Deno.serve(async (req) => {
   if (key !== null) {
     const secret = Deno.env.get('HOKO_WEBHOOK_SECRET');
     if (!secret || key !== secret) return new Response('No autorizado', { status: 401 });
+    const raw = await req.text();
+    await inspectSignature(req, raw);
     let body: Record<string, unknown> = {};
-    try { body = await req.json(); } catch { /* cuerpo vacío */ }
+    try { body = JSON.parse(raw); } catch { /* cuerpo vacío */ }
     try {
       await onWebhook(sb, body);
     } catch (e) {
@@ -223,4 +225,32 @@ async function onWebhook(sb: SupabaseClient, body: Record<string, unknown>) {
     p_id: row.id, p_guide_id: guideId, p_number: number, p_state: state,
     p_state_name: typeof body.last_state_name === 'string' ? body.last_state_name : null, p_courier: row.courier_name ?? null,
   });
+}
+
+/**
+ * Hoko entrega una firma secreta con el webhook, pero su documentación no dice cómo la envía.
+ * Mientras se confirma, cada aviso deja en el log los NOMBRES de sus encabezados y cuál
+ * coincide con un HMAC-SHA256 del cuerpo (hex o base64) o con la firma misma. Nunca los valores.
+ * Con eso se activa la verificación estricta; por ahora la clave de la URL es la que protege.
+ */
+async function inspectSignature(req: Request, raw: string) {
+  const secret = Deno.env.get('HOKO_WEBHOOK_SIGNING_SECRET');
+  if (!secret) return;
+  try {
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(raw)));
+    const hex = [...mac].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const b64 = btoa(String.fromCharCode(...mac));
+    const names: string[] = [];
+    let match: string | null = null;
+    req.headers.forEach((value, name) => {
+      names.push(name);
+      const v = value.trim().replace(/^sha256=/i, '');
+      if (!match && (v.toLowerCase() === hex || v === b64)) match = `${name} (HMAC-SHA256 ${v === b64 ? 'base64' : 'hex'})`;
+      else if (!match && v === secret) match = `${name} (la firma tal cual)`;
+    });
+    console.log('hoko webhook firma', JSON.stringify({ encabezados: names, coincide: match ?? 'ninguno', bytes: raw.length }));
+  } catch (e) {
+    console.error('hoko webhook firma', e);
+  }
 }
