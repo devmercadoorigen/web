@@ -62,7 +62,7 @@ async function token(sb: SupabaseClient, fresh = false): Promise<string> {
 }
 
 /** Petición autenticada; si el token venció (401) inicia sesión de nuevo una vez. */
-export async function hoko<T = unknown>(sb: SupabaseClient, method: 'GET' | 'POST', path: string, fields?: Record<string, string | number | undefined>, asJson = false): Promise<T> {
+export async function hoko<T = unknown>(sb: SupabaseClient, method: 'GET' | 'POST', path: string, fields?: Record<string, unknown>, asJson = false): Promise<T> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const t = await token(sb, attempt > 0);
     let body: FormData | string | undefined;
@@ -138,16 +138,16 @@ export async function syncCities(sb: SupabaseClient): Promise<number> {
 // ---------------------------------------------------------------------------
 
 export type HokoStock = { id?: number; stock_id?: number; cellar_id?: number; amount?: number | string };
-export type HokoProduct = { id: number; name?: string; reference?: string; stock?: HokoStock[] };
+export type HokoProduct = { id: number; name?: string; reference?: string; images?: string[] | null; stock?: HokoStock[] };
 export type HokoCellar = { id: number; name?: string; address?: string; city_id?: number; city_name?: string };
 
 /** Crea el producto en Hoko y devuelve su product_id. Las medidas van en cm y el peso en kg. */
 export async function createProduct(sb: SupabaseClient, p: {
   name: string; reference: string; description?: string;
   length: number; width: number; height: number; weight: number;
-  price: number; stock: number;
+  price: number; stock: number; images?: string[];
 }): Promise<number> {
-  const data = await hoko<{ product_id?: number; id?: number }>(sb, 'POST', '/member/product/create', {
+  const body: Record<string, unknown> = {
     name: p.name.slice(0, 250),
     reference: p.reference.slice(0, 255),
     description: p.description?.slice(0, 2000),
@@ -160,7 +160,21 @@ export async function createProduct(sb: SupabaseClient, p: {
     price_by_unit: p.price,
     tax: 0,
     stock: p.stock,
-  }, true);
+  };
+  // Hoko no documenta cómo subir imágenes por la API: se envían las URLs (la respuesta de
+  // Hoko trae "images" como lista de URLs). Si las rechaza, el producto se crea sin ellas.
+  let data: { product_id?: number; id?: number };
+  if (p.images?.length) {
+    try {
+      data = await hoko(sb, 'POST', '/member/product/create', { ...body, images: p.images.slice(0, 10) }, true);
+    } catch (e) {
+      if (!(e instanceof HokoError) || !/imag/i.test(e.message)) throw e;
+      console.error('hoko create: imágenes rechazadas, se crea sin ellas', e.message);
+      data = await hoko(sb, 'POST', '/member/product/create', body, true);
+    }
+  } else {
+    data = await hoko(sb, 'POST', '/member/product/create', body, true);
+  }
   const id = Number(data?.product_id ?? data?.id);
   if (!Number.isFinite(id) || id <= 0) throw new HokoError('Hoko no devolvió el ID del producto creado.');
   return id;
@@ -250,20 +264,24 @@ export const cancelOrder = (sb: SupabaseClient, orderId: number) =>
  */
 export async function createProductEmpty(sb: SupabaseClient, p: {
   name: string; reference: string; description?: string;
-  length: number; width: number; height: number; weight: number; price: number;
-}): Promise<{ id: number; stockId: number | null; amount: number; warning?: string }> {
+  length: number; width: number; height: number; weight: number; price: number; images?: string[];
+}): Promise<{ id: number; stockId: number | null; amount: number; images: number; warning?: string }> {
   const id = await createProduct(sb, { ...p, stock: 1 });
   let warning: string | undefined;
   let stockId: number | null = null;
   let amount = 1;
+  let images = 0;
   try {
-    stockId = firstStockId(await productDetail(sb, id));
+    const d = await productDetail(sb, id);
+    stockId = firstStockId(d);
+    images = Array.isArray(d.images) ? d.images.length : 0;
+    if (p.images?.length) console.log('hoko create imágenes', JSON.stringify({ id, enviadas: p.images.length, en_hoko: images }));
     if (stockId) amount = await stockAmount(sb, stockId);
   } catch (e) {
     console.error('hoko detail tras crear', id, e);
   }
   if (amount > 0) warning = `queda con ${amount} u. en Hoko hasta el conteo en 0`;
-  return { id, stockId, amount, warning };
+  return { id, stockId, amount, images, warning };
 }
 
 // ---------------------------------------------------------------------------

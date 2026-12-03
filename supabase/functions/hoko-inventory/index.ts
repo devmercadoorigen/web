@@ -6,7 +6,7 @@
 //       Lee el stock en Hoko y aplica los aumentos (hoko_apply_amounts). La llama pg_cron
 //       cada 20 min con Authorization: Bearer <EMAIL_CRON_SECRET>, y también el admin o un
 //       embajador con el botón "Actualizar" (máx. una vez por minuto).
-import { admin, cors, fail, json, sessionUser } from '../_shared/http.ts';
+import { admin, cors, fail, json, sessionUser, siteUrl } from '../_shared/http.ts';
 import {
   cellars, createProductEmpty, firstStockId, HokoError, hokoConfigured, listStocks, productDetail, stockAmount,
 } from '../_shared/hoko.ts';
@@ -147,6 +147,7 @@ async function createInbound(req: Request, sb: SupabaseClient, userId: string, b
       ...dims,
       weight: Math.max(1, Math.ceil(weightG / 1000)),
       price: variant?.price_override ?? product.price,
+      images: await imageUrls(sb, productId),
     });
     const hokoId = r.id;
     if (r.warning) console.error('hoko createProductEmpty', hokoId, r.warning);
@@ -280,6 +281,7 @@ async function bootstrap(sb: SupabaseClient, limit: number) {
         length: Number(p.length_cm) || 10, width: Number(p.width_cm) || 10, height: Number(p.height_cm) || 10,
         weight: Math.max(1, Math.ceil(grams / 1000)),
         price: v?.price_override ?? p.price,
+        images: await imageUrls(sb, p.id),
       });
       // last_amount = lo que Hoko dice tener ahora, para que la sincronización no lo cuente como recibido.
       const { error: e2 } = await sb.from('hoko_items').insert({
@@ -295,3 +297,11 @@ async function bootstrap(sb: SupabaseClient, limit: number) {
   return { total: targets.length, already: targets.length - pending.length, created, failed, remaining: pending.length - created.length };
 }
 
+
+/** URLs públicas de las fotos del producto (máx. 10, en orden), para mandarlas al crearlo en Hoko. */
+async function imageUrls(sb: SupabaseClient, productId: string): Promise<string[]> {
+  const { data } = await sb.from('product_images').select('url').eq('product_id', productId).order('sort_order').limit(10);
+  // El dominio sin www redirige; se usa la URL final para que Hoko no dependa de la redirección.
+  const base = siteUrl().replace('://mercado-origen.com', '://www.mercado-origen.com');
+  return (data ?? []).map((i) => (/^https?:///.test(i.url) ? i.url : base + i.url));
+}
