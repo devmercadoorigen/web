@@ -303,5 +303,5 @@ async function imageUrls(sb: SupabaseClient, productId: string): Promise<string[
   const { data } = await sb.from('product_images').select('url').eq('product_id', productId).order('sort_order').limit(10);
   // El dominio sin www redirige; se usa la URL final para que Hoko no dependa de la redirección.
   const base = siteUrl().replace('://mercado-origen.com', '://www.mercado-origen.com');
-  return (data ?? []).map((i) => (/^https?:///.test(i.url) ? i.url : base + i.url));
+  return (data ?? []).map((i) => (/^https?:\/\//.test(i.url) ? i.url : base + i.url));
 }
