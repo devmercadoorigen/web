@@ -97,7 +97,6 @@ export const router = createBrowserRouter([
           { path: 'productos/:id', lazy: page(() => import('../features/ambassador-panel/ProductEditor.jsx')) },
           { path: 'bodega', lazy: page(() => import('../features/ambassador-panel/WarehousePage.jsx')) },
           { path: 'bodega/nueva', lazy: page(() => import('../features/ambassador-panel/WarehousePage.jsx'), 'NewInboundPage') },
-          { path: 'pedidos', lazy: page(() => import('../features/ambassador-panel/OrdersPage.jsx')) },
           { path: 'pagos', lazy: page(() => import('../features/ambassador-panel/PayoutsPage.jsx')) },
           { path: 'perfil', lazy: page(() => import('../features/ambassador-panel/ProfilePage.jsx')) },
           { path: '*', element: <NotFound /> },

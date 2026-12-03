@@ -42,7 +42,7 @@ export function SyncButton({ className = 'btn btn-outline' }) {
 }
 
 export default function WarehousePage() {
-  useTitle('Bodega Hoko');
+  useTitle('Bodega');
   const { amb } = useOutletContext();
   const { notify } = useToast();
   const refresh = useRefreshWarehouse();
@@ -75,7 +75,7 @@ export default function WarehousePage() {
     <div className="pn-stack">
       <header className="pn-head pn-head-row">
         <div>
-          <h1>Bodega Hoko</h1>
+          <h1>Bodega</h1>
           <p className="muted">Tus productos se guardan y despachan desde la bodega de Hoko. Cada envío lleva una hoja (remisión) para que Hoko sepa qué producto es y cuántas unidades mandaste. El stock aparece en la tienda solo cuando Hoko lo registra.</p>
         </div>
         <div className="form-actions">
@@ -230,7 +230,7 @@ export function NewInboundPage() {
 
   return (
     <div className="pn-stack">
-      <Link to="/panel/bodega" className="back-link"><Icon name="arrow" size={16} stroke={2.4} /> Bodega Hoko</Link>
+      <Link to="/panel/bodega" className="back-link"><Icon name="arrow" size={16} stroke={2.4} /> Bodega</Link>
       <header className="pn-head">
         <h1>Nuevo envío a Hoko</h1>
         <p className="muted">Cuéntanos qué vas a mandar a la bodega. Al guardar te damos la hoja (remisión) con el ID del producto en Hoko y la cantidad: imprímela y pégala en la caja.</p>

@@ -40,23 +40,12 @@ export default function PanelHome() {
         <p className="muted">Así va {amb.brand_name} en Mercado Origen.</p>
       </header>
 
-      {d.to_prepare > 0 && (
-        <Link to="/panel/pedidos" className="pn-callout">
-          <Icon name="box" size={24} />
-          <div>
-            <b>Tienes {d.to_prepare} {d.to_prepare === 1 ? 'producto' : 'productos'} por preparar</b>
-            <span>Alístalos y márcalos como listos para que pasemos a recogerlos.</span>
-          </div>
-          <Icon name="arrow" size={20} stroke={2.4} />
-        </Link>
-      )}
-
       {hokoAlerts.data > 0 && (
         <Link to="/panel/bodega" className="pn-callout pn-callout-err">
           <Icon name="shield" size={24} />
           <div>
             <b>Hoko reportó {hokoAlerts.data === 1 ? 'una novedad' : `${hokoAlerts.data} novedades`} con tus envíos</b>
-            <span>Revisa qué pasó en Bodega Hoko.</span>
+            <span>Revisa qué pasó en Bodega.</span>
           </div>
           <Icon name="arrow" size={20} stroke={2.4} />
         </Link>

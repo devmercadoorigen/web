@@ -2,6 +2,8 @@
    Mismos tokens de styles.css: verde cafetal, ocre Tatacoa, Nunito, radios generosos. */
 
 /* ---------- Utilidades ---------- */
+/* El atributo hidden debe ganar sobre display: grid/flex de clases como .panel */
+[hidden] { display: none !important; }
 .muted { color: var(--muted); }
 .small { font-size: 14.5px; }
 .link { color: var(--verde); font-weight: 800; text-decoration: none; box-shadow: inset 0 -2px 0 var(--ocre); }

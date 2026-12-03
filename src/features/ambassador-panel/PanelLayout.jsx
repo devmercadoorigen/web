@@ -4,22 +4,20 @@ import { Icon } from '../../components/ui.jsx';
 import { Toast } from '../../components/Toast.jsx';
 import { PageLoader } from '../../components/PageLoader.jsx';
 import { UserMenu } from '../auth/UserMenu.jsx';
-import { useDashboard, useMyAmbassador } from './usePanel.jsx';
+import { useMyAmbassador } from './usePanel.jsx';
 import { useOpenAlerts } from '../hoko/inbounds.jsx';
 import './panel.css';
 
 const NAV = [
   ['/panel', 'Inicio', 'leaf', true],
   ['/panel/productos', 'Mis productos', 'bag'],
-  ['/panel/bodega', 'Bodega Hoko', 'truck'],
-  ['/panel/pedidos', 'Por preparar', 'box'],
+  ['/panel/bodega', 'Bodega', 'truck'],
   ['/panel/pagos', 'Mis pagos', 'card'],
   ['/panel/perfil', 'Mi perfil', 'user'],
 ];
 
 export default function PanelLayout() {
   const amb = useMyAmbassador();
-  const dash = useDashboard();
   const hokoAlerts = useOpenAlerts();
   const { pathname } = useLocation();
   useEffect(() => {
@@ -43,7 +41,6 @@ export default function PanelLayout() {
   }
 
   const a = amb.data;
-  const toPrepare = dash.data?.to_prepare ?? 0;
   return (
     <div className="pn">
       <a className="skip" href="#pn-main">Ir al contenido</a>
@@ -71,7 +68,6 @@ export default function PanelLayout() {
             <NavLink key={to} to={to} end={end}>
               <Icon name={icon} size={20} />
               <span>{label}</span>
-              {to === '/panel/pedidos' && toPrepare > 0 && <em className="pn-count" aria-label={`${toPrepare} por preparar`}>{toPrepare}</em>}
               {to === '/panel/bodega' && hokoAlerts.data > 0 && <em className="pn-count pn-count-err" aria-label={`${hokoAlerts.data} alertas de Hoko`}>{hokoAlerts.data}</em>}
             </NavLink>
           ))}
