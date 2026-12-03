@@ -317,3 +317,43 @@ export async function deleteProduct(sb: SupabaseClient, id: number): Promise<'bo
     throw e;
   }
 }
+
+const norm = (s: unknown) => String(s ?? '').normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
+
+/**
+ * Crea UN producto con variantes ("Presentación": una por nombre). Cada variante nace con
+ * su propio stock en 0 (con variantes Hoko ignora el stock inicial). Devuelve el stock_id
+ * de cada presentación, emparejado por nombre.
+ */
+export async function createProductWithVariants(sb: SupabaseClient, p: {
+  name: string; reference: string; description?: string;
+  length: number; width: number; height: number; weight: number; price: number; images?: string[];
+}, names: string[]): Promise<{ id: number; stocks: { name: string; stockId: number; amount: number }[] }> {
+  const body: Record<string, unknown> = {
+    name: p.name.slice(0, 250),
+    reference: p.reference.slice(0, 255),
+    description: p.description?.slice(0, 2000),
+    height: p.height, width: p.width, length: p.length, weight: p.weight,
+    minimal_price: p.price, price_dropshipping: p.price, price_by_unit: p.price,
+    tax: 0,
+    stock: 1,   // Hoko lo exige pero con variantes lo ignora
+    variant_options: [{ name: 'Presentación', values: names }],
+  };
+  if (p.images?.length) body.images = p.images.slice(0, 10);
+  const data = await hoko<{ product_id?: number; id?: number }>(sb, 'POST', '/member/product/create', body, true);
+  const id = Number(data?.product_id ?? data?.id);
+  if (!Number.isFinite(id) || id <= 0) throw new HokoError('Hoko no devolvió el ID del producto creado.');
+
+  const d = await productDetail(sb, id);
+  const stocks: { name: string; stockId: number; amount: number }[] = [];
+  for (const name of names) {
+    const st = (d.stock ?? []).find((s: any) =>
+      norm(s.variant_label) === norm(name) || norm(s.variant_option_values?.['Presentación']) === norm(name));
+    const stockId = Number(st?.id ?? st?.stock_id);
+    if (!st || !Number.isFinite(stockId)) {
+      throw new HokoError(`Hoko creó el producto #${id} pero no encontramos el stock de «${name}».`);
+    }
+    stocks.push({ name, stockId, amount: await stockAmount(sb, stockId) });
+  }
+  return { id, stocks };
+}
