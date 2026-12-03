@@ -99,6 +99,7 @@ a.kpi:hover { transform: translateY(-2px); }
 .price-preview { display: flex; gap: 10px; align-items: baseline; font-size: 15px; color: var(--muted); }
 .price-preview b { font-size: 22px; color: var(--ink); }
 .variant-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 0.7fr) 44px; gap: 10px; align-items: end; padding: 12px; border-radius: 16px; background: var(--bg); }
+.variant-row-nostock { grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.9fr) 44px; }
 .variant-err { grid-column: 1 / -1; }
 .variant-sku { grid-column: 1 / -1; justify-self: start; }
 @media (max-width: 640px) { .variant-row { grid-template-columns: 1fr 1fr; } .variant-row .icon-btn { justify-self: end; } }

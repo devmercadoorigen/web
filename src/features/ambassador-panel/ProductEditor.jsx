@@ -19,6 +19,25 @@ const EMPTY = {
 
 const toInt = (v) => (v === '' || v === null || v === undefined ? null : Math.round(Number(String(v).replace(/[^\d]/g, ''))));
 
+/** Código de la variante a partir de su presentación: «1 kg» → 1KG, «Café 500 g» → CAFE500G. */
+const suffixFrom = (name) => name.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'V';
+
+/**
+ * Asigna el código (sufijo del SKU) automáticamente. Las variantes ya guardadas
+ * conservan el suyo para que su SKU no cambie (Hoko y los pedidos lo usan).
+ */
+export function withAutoSuffixes(variants) {
+  const used = new Set(variants.filter((v) => v.id && v.sku_suffix).map((v) => v.sku_suffix.toUpperCase()));
+  return variants.map((v) => {
+    if (v.id && v.sku_suffix) return v;
+    const base = suffixFrom(v.name);
+    let code = base;
+    for (let n = 2; used.has(code); n++) code = base.slice(0, 12 - String(n).length) + n;
+    used.add(code);
+    return { ...v, sku_suffix: code };
+  });
+}
+
 /** Validación del formulario (mensajes en español, mismas reglas que la base). */
 export function validateProduct(f, images, variants, hasMockup = false) {
   const e = {};
@@ -35,13 +54,13 @@ export function validateProduct(f, images, variants, hasMockup = false) {
   if (f.weight_grams !== '' && !(toInt(f.weight_grams) > 0)) e.weight_grams = 'Escribe el peso en gramos.';
   // Los productos del catálogo inicial usan la ilustración del empaque mientras llega la foto real.
   if (!images.length && !hasMockup) e.images = 'Sube al menos una foto del producto.';
-  const suffixes = new Set();
+  const names = new Set();
   variants.forEach((v, i) => {
-    if (!v.name.trim()) e[`v${i}`] = 'Escribe el nombre de la variante.';
-    else if (!/^[A-Za-z0-9]{1,12}$/.test(v.sku_suffix)) e[`v${i}`] = 'El código debe tener solo letras y números (máx. 12).';
-    else if (suffixes.has(v.sku_suffix.toUpperCase())) e[`v${i}`] = 'Ese código de variante está repetido.';
+    const key = v.name.trim().toLowerCase();
+    if (!key) e[`v${i}`] = 'Escribe el nombre de la variante.';
+    else if (names.has(key)) e[`v${i}`] = 'Esa presentación está repetida.';
     else if (v.price_override !== '' && !(toInt(v.price_override) >= 500)) e[`v${i}`] = 'Revisa el precio de la variante.';
-    suffixes.add(v.sku_suffix.toUpperCase());
+    names.add(key);
   });
   return e;
 }
@@ -224,7 +243,7 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
       const keepV = new Set(variants.filter((v) => v.id).map((v) => v.id));
       const removedV = original.variants.filter((v) => !keepV.has(v.id));
       if (removedV.length) await supabase.from('product_variants').delete().in('id', removedV.map((v) => v.id));
-      for (const [i, v] of variants.entries()) {
+      for (const [i, v] of withAutoSuffixes(variants).entries()) {
         const vr = { name: v.name.trim(), sku_suffix: v.sku_suffix.toUpperCase(), price_override: toInt(v.price_override), sort_order: i, ...(manageStock ? { stock: toInt(v.stock) ?? 0 } : {}) };
         const { error } = v.id
           ? await supabase.from('product_variants').update(vr).eq('id', v.id)
@@ -254,7 +273,6 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
   };
 
   const notice = NOTICE[status];
-  const stockNow = product.data?.stock ?? 0;
   const price = toInt(f.price);
   const compare = toInt(f.compare_at_price);
 
@@ -303,13 +321,14 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
 
           <section className="panel form">
             <h2 className="panel-title">Variantes <span className="field-opt">(opcional)</span></h2>
-            <p className="muted small">Úsalas si el mismo producto viene en varias presentaciones (250 g, 500 g, 1 kg). Cada una lleva su propio SKU.</p>
+            <p className="muted small">Úsalas si el mismo producto viene en varias presentaciones (250 g, 500 g, 1 kg). El SKU de cada una se crea automáticamente.</p>
             {variants.map((v, i) => (
-              <div key={v.key} className="variant-row">
-                <Field id={`pv-name-${i}`} label="Presentación"><input id={`pv-name-${i}`} value={v.name} placeholder="1 kg en bolitas" onChange={(e) => setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} /></Field>
-                <Field id={`pv-suf-${i}`} label="Código"><input id={`pv-suf-${i}`} value={v.sku_suffix} placeholder="1KG" maxLength={12} onChange={(e) => setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, sku_suffix: e.target.value.toUpperCase() } : x)))} /></Field>
-                <Field id={`pv-price-${i}`} label="Precio"><input id={`pv-price-${i}`} inputMode="numeric" value={v.price_override} placeholder="Igual" onChange={(e) => setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, price_override: e.target.value } : x)))} /></Field>
-                <Field id={`pv-stock-${i}`} label={manageStock ? "Stock" : "Stock (Hoko)"}><input id={`pv-stock-${i}`} inputMode="numeric" readOnly={!manageStock} title={manageStock ? undefined : "Lo actualiza Hoko al recibir la mercancía"} value={v.stock} onChange={(e) => setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, stock: e.target.value } : x)))} /></Field>
+              <div key={v.key} className={`variant-row${manageStock ? '' : ' variant-row-nostock'}`}>
+                <Field id={`pv-name-${i}`} label="Presentación"><input id={`pv-name-${i}`} value={v.name} placeholder="1 kg en bolitas" onChange={(e) => { setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, name: e.target.value } : x))); clearError(`v${i}`); }} /></Field>
+                <Field id={`pv-price-${i}`} label="Precio"><input id={`pv-price-${i}`} inputMode="numeric" value={v.price_override} placeholder="Igual" onChange={(e) => { setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, price_override: e.target.value } : x))); clearError(`v${i}`); }} /></Field>
+                {manageStock && (
+                  <Field id={`pv-stock-${i}`} label="Stock"><input id={`pv-stock-${i}`} inputMode="numeric" value={v.stock} onChange={(e) => setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, stock: e.target.value } : x)))} /></Field>
+                )}
                 <button type="button" className="icon-btn" aria-label="Quitar variante" onClick={() => setVariants((vs) => vs.filter((_, j) => j !== i))}><Icon name="close" size={18} /></button>
                 {errors[`v${i}`] && <span className="field-error variant-err" role="alert">{errors[`v${i}`]}</span>}
                 {v.sku && <span className="sku variant-sku">{v.sku}</span>}
@@ -331,14 +350,10 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
               <input id="pe-compare_at_price" inputMode="numeric" value={f.compare_at_price} onChange={set('compare_at_price')} {...errProps('compare_at_price')} />
             </Field>
             {price > 0 && <p className="price-preview">{compare > price && <s>{money(compare)}</s>} <b>{money(price)}</b></p>}
-            <div className="form-2">
-              {manageStock ? (
+            <div className={manageStock ? 'form-2' : undefined}>
+              {manageStock && (
                 <Field id="pe-stock" label="Unidades" hint={hoko ? 'Admin: normalmente lo pone la sincronización con Hoko.' : undefined} error={errors.stock}>
                   <input id="pe-stock" inputMode="numeric" value={f.stock} onChange={set('stock')} {...errProps('stock')} />
-                </Field>
-              ) : (
-                <Field id="pe-stock" label="Unidades a la venta" hint="Las registra Hoko al recibir tu mercancía.">
-                  <input id="pe-stock" value={isNew ? 0 : stockNow} readOnly />
                 </Field>
               )}
               <Field id="pe-weight_grams" label="Peso (g)" optional error={errors.weight_grams}>
