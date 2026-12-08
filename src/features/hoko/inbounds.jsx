@@ -28,7 +28,7 @@ export const InboundStatus = ({ status }) => {
 };
 
 export const INBOUND_SELECT = `id, code, status, quantity, received_qty, boxes, notes, tracking, snapshot, sent_at, received_at, cancelled_at, created_at,
-  product:products (id, name, sku, stock, mockup, images:product_images (thumb_url, url, sort_order)),
+  product:products (id, name, sku, price, stock, mockup, images:product_images (thumb_url, url, sort_order)),
   variant:product_variants (id, name, sku, stock),
   ambassador:ambassadors (id, code, brand_name),
   alerts:hoko_inbound_alerts (id, kind, message, source, created_at, resolved_at, resolved_note)`;
