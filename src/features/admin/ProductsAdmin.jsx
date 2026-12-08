@@ -42,7 +42,7 @@ export function ProductsList() {
     initialSort: { col: 'updated_at', asc: false },
     initialFilters: { stock: params.get('stock') || undefined, ambassador: params.get('embajador') || undefined },
     query: ({ search, filters, sort, from, to }) => {
-      let q = supabase.from('products').select('id, sku, name, price, stock, status, is_featured, sales_count, updated_at, ambassador:ambassadors (brand_name), category:categories (name), images:product_images (thumb_url, sort_order)', { count: 'exact' });
+      let q = supabase.from('products').select('id, sku, slug, name, price, stock, status, is_featured, sales_count, updated_at, ambassador:ambassadors (brand_name), category:categories (name), images:product_images (thumb_url, sort_order)', { count: 'exact' });
       if (search) q = q.or(`name.ilike.%${search}%,sku.ilike.%${search}%`);
       if (filters.status) q = q.eq('status', filters.status);
       if (filters.category) q = q.eq('category_id', filters.category);
@@ -107,6 +107,7 @@ export function ProductsList() {
           { key: 'stock', label: 'Stock', sort: 'stock', className: 'num', render: (p) => <span className={p.stock <= 3 ? 'low' : ''}>{p.stock}</span> },
           { key: 'sales_count', label: 'Ventas', sort: 'sales_count', className: 'num' },
           { key: 'status', label: 'Estado', sort: 'status', render: (p) => <>{p.is_featured && <span className="pill pill-ocre">Destacado</span>} <ProductStatus status={p.status} /></> },
+          { key: 'ver', label: '', render: (p) => <a href={`/producto/${p.slug}`} target="_blank" rel="noreferrer" className="link-btn" title={p.status === 'aprobado' ? 'Abrir en la tienda' : 'No está publicado: solo tú lo ves'}>{p.status === 'aprobado' ? 'Ver' : 'Vista previa'}</a> },
         ]}
       />
     </div>

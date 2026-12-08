@@ -183,6 +183,12 @@ export default function ProductPage() {
           </div>
 
           <div className="pdp-info">
+            {raw.status && raw.status !== 'aprobado' && (
+              <p className="notice notice-mute pdp-preview">
+                <Icon name="eye" size={18} />
+                <span><b>Vista previa.</b> {raw.status === 'inactivo' ? 'Este producto está pausado' : raw.status === 'rechazado' ? 'Este producto fue rechazado' : 'Este producto aún no está publicado'}: solo lo ven su embajador y Mercado Origen.</span>
+              </p>
+            )}
             <span className="card-origin"><Icon name="pin" size={14} stroke={2.2} />{p.town} · Zona {p.zoneName}</span>
             <h1>{p.name}</h1>
             <div className="pdp-meta">

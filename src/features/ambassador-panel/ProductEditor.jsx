@@ -283,6 +283,11 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
           <h1>{isNew ? 'Subir producto' : f.name || 'Editar producto'}</h1>
           {!isNew && <p className="prod-meta"><span className="sku">{product.data.sku}</span><ProductStatus status={status} /></p>}
         </div>
+        {!isNew && (
+          <a href={`/producto/${product.data.slug}`} target="_blank" rel="noreferrer" className="btn btn-outline">
+            <Icon name="eye" size={18} />{status === 'aprobado' ? 'Ver en la tienda' : 'Vista previa'}
+          </a>
+        )}
       </header>
 
       {status === 'rechazado' ? (

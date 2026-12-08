@@ -17,7 +17,7 @@ export function useMyProducts(ambassadorId) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('products')
-        .select('id, sku, name, price, stock, inventory_source, status, rejection_reason, sales_count, updated_at, mockup, category:categories (name), images:product_images (thumb_url, url, sort_order), inbounds:hoko_inbounds (quantity, received_qty, status)')
+        .select('id, sku, slug, name, price, stock, inventory_source, status, rejection_reason, sales_count, updated_at, mockup, category:categories (name), images:product_images (thumb_url, url, sort_order), inbounds:hoko_inbounds (quantity, received_qty, status)')
         .eq('ambassador_id', ambassadorId)
         .order('updated_at', { ascending: false });
       if (error) throw error;
@@ -132,6 +132,7 @@ export default function ProductsPage() {
                 <ProductStatus status={p.status} />
                 <div className="prod-actions">
                   <Link to={`/panel/productos/${p.id}`} className="link-btn">{p.status === 'rechazado' ? 'Corregir' : 'Editar'}</Link>
+                  <a href={`/producto/${p.slug}`} target="_blank" rel="noreferrer" className="link-btn">{p.status === 'aprobado' ? 'Ver en la tienda' : 'Vista previa'}</a>
                   {p.inventory_source === 'hoko' && ['pendiente', 'aprobado', 'inactivo'].includes(p.status) && <Link to={`/panel/bodega/nueva?producto=${p.id}`} className="link-btn">Enviar a Hoko</Link>}
                   {p.status === 'aprobado' && <button type="button" className="link-btn" onClick={() => pause.mutate({ id: p.id, paused: true })}>Pausar</button>}
                   {p.status === 'inactivo' && <button type="button" className="link-btn" onClick={() => pause.mutate({ id: p.id, paused: false })}>Reactivar</button>}

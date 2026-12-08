@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase.js';
 // Consulta de la página de producto, compartida con las tarjetas para
 // precargarla al pasar el mouse o tocar (la página abre sin esperar).
 const FIELDS = `
-  id, slug, sku, name, short_description, description, price, compare_at_price, stock, badges, mockup, is_featured,
+  id, slug, sku, status, name, short_description, description, price, compare_at_price, stock, badges, mockup, is_featured,
   is_age_restricted, rating_avg, rating_count, sales_count, weight_grams, created_at,
   category:categories (code, slug, name),
   ambassador:ambassadors (id, slug, brand_name, initials, avatar_url, rating_avg, rating_count, sales_count, short_description,

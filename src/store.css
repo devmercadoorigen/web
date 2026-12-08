@@ -406,3 +406,4 @@ img[src^="/img/ambassadors/"] { object-fit: contain !important; background: #fff
 .pdp-qty button { width: 40px; height: 40px; font-size: 20px; }
 .pdp-qty button:disabled { opacity: 0.35; cursor: default; }
 .pdp-qty span { min-width: 30px; font-size: 17px; }
+.pdp-preview { margin-bottom: 4px; }
