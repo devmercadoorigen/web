@@ -59,7 +59,6 @@ export function validateProduct(f, images, variants, hasMockup = false) {
     const key = v.name.trim().toLowerCase();
     if (!key) e[`v${i}`] = 'Escribe el nombre de la variante.';
     else if (names.has(key)) e[`v${i}`] = 'Esa presentación está repetida.';
-    else if (v.price_override !== '' && !(toInt(v.price_override) >= 500)) e[`v${i}`] = 'Revisa el precio de la variante.';
     names.add(key);
   });
   return e;
@@ -244,7 +243,7 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
       const removedV = original.variants.filter((v) => !keepV.has(v.id));
       if (removedV.length) await supabase.from('product_variants').delete().in('id', removedV.map((v) => v.id));
       for (const [i, v] of withAutoSuffixes(variants).entries()) {
-        const vr = { name: v.name.trim(), sku_suffix: v.sku_suffix.toUpperCase(), price_override: toInt(v.price_override), sort_order: i, ...(manageStock ? { stock: toInt(v.stock) ?? 0 } : {}) };
+        const vr = { name: v.name.trim(), sku_suffix: v.sku_suffix.toUpperCase(), price_override: null, sort_order: i, ...(manageStock ? { stock: toInt(v.stock) ?? 0 } : {}) };
         const { error } = v.id
           ? await supabase.from('product_variants').update(vr).eq('id', v.id)
           : await supabase.from('product_variants').insert({ ...vr, product_id: productId });
@@ -321,11 +320,10 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
 
           <section className="panel form">
             <h2 className="panel-title">Variantes <span className="field-opt">(opcional)</span></h2>
-            <p className="muted small">Úsalas si el mismo producto viene en varias presentaciones (250 g, 500 g, 1 kg). El SKU de cada una se crea automáticamente.</p>
+            <p className="muted small">Úsalas para opciones del mismo producto <b>al mismo precio</b>, por ejemplo en grano o molido. Si un tamaño cuesta distinto (250 g y 500 g), súbelo como otro producto con su precio. El SKU de cada variante se crea automáticamente.</p>
             {variants.map((v, i) => (
               <div key={v.key} className={`variant-row${manageStock ? '' : ' variant-row-nostock'}`}>
                 <Field id={`pv-name-${i}`} label="Presentación"><input id={`pv-name-${i}`} value={v.name} placeholder="1 kg en bolitas" onChange={(e) => { setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, name: e.target.value } : x))); clearError(`v${i}`); }} /></Field>
-                <Field id={`pv-price-${i}`} label="Precio"><input id={`pv-price-${i}`} inputMode="numeric" value={v.price_override} placeholder="Igual" onChange={(e) => { setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, price_override: e.target.value } : x))); clearError(`v${i}`); }} /></Field>
                 {manageStock && (
                   <Field id={`pv-stock-${i}`} label="Stock"><input id={`pv-stock-${i}`} inputMode="numeric" value={v.stock} onChange={(e) => setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, stock: e.target.value } : x)))} /></Field>
                 )}
