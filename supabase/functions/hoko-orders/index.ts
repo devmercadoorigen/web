@@ -28,7 +28,11 @@ Deno.serve(async (req) => {
     const secret = Deno.env.get('HOKO_WEBHOOK_SECRET');
     if (!secret || key !== secret) return new Response('No autorizado', { status: 401 });
     const raw = await req.text();
-    await inspectSignature(req, raw);
+    const check = await verifySignature(req, raw);
+    if (!check.ok) {
+      console.error('hoko webhook firma rechazada', JSON.stringify(check));
+      return new Response('Firma inválida', { status: 401 });
+    }
     let body: Record<string, unknown> = {};
     try { body = JSON.parse(raw); } catch { /* cuerpo vacío */ }
     try {
@@ -228,29 +232,29 @@ async function onWebhook(sb: SupabaseClient, body: Record<string, unknown>) {
 }
 
 /**
- * Hoko entrega una firma secreta con el webhook, pero su documentación no dice cómo la envía.
- * Mientras se confirma, cada aviso deja en el log los NOMBRES de sus encabezados y cuál
- * coincide con un HMAC-SHA256 del cuerpo (hex o base64) o con la firma misma. Nunca los valores.
- * Con eso se activa la verificación estricta; por ahora la clave de la URL es la que protege.
+ * Firma de los avisos de Hoko (confirmada por Hoko, dic. 2026):
+ *   X-Hoko-Signature: sha256=<hex>, X-Hoko-Timestamp: segundos Unix, X-Hoko-Event-Id.
+ *   HMAC-SHA256 con la firma secreta sobre "{timestamp}.{cuerpo crudo}".
+ * Se compara en tiempo constante y se rechazan avisos con más de 5 minutos de diferencia.
+ * Sin HOKO_WEBHOOK_SIGNING_SECRET configurado solo protege la clave de la URL.
  */
-async function inspectSignature(req: Request, raw: string) {
+async function verifySignature(req: Request, raw: string): Promise<{ ok: boolean; reason?: string; event?: string | null; encabezados?: string[] }> {
   const secret = Deno.env.get('HOKO_WEBHOOK_SIGNING_SECRET');
-  if (!secret) return;
-  try {
-    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(raw)));
-    const hex = [...mac].map((b) => b.toString(16).padStart(2, '0')).join('');
-    const b64 = btoa(String.fromCharCode(...mac));
+  if (!secret) return { ok: true, reason: 'sin secreto configurado' };
+  const event = req.headers.get('X-Hoko-Event-Id');
+  const sig = (req.headers.get('X-Hoko-Signature') ?? '').trim().replace(/^sha256=/i, '').toLowerCase();
+  const ts = (req.headers.get('X-Hoko-Timestamp') ?? '').trim();
+  if (!sig || !/^\d+$/.test(ts)) {
     const names: string[] = [];
-    let match: string | null = null;
-    req.headers.forEach((value, name) => {
-      names.push(name);
-      const v = value.trim().replace(/^sha256=/i, '');
-      if (!match && (v.toLowerCase() === hex || v === b64)) match = `${name} (HMAC-SHA256 ${v === b64 ? 'base64' : 'hex'})`;
-      else if (!match && v === secret) match = `${name} (la firma tal cual)`;
-    });
-    console.log('hoko webhook firma', JSON.stringify({ encabezados: names, coincide: match ?? 'ninguno', bytes: raw.length }));
-  } catch (e) {
-    console.error('hoko webhook firma', e);
+    req.headers.forEach((_v, n) => names.push(n));
+    return { ok: false, reason: 'faltan X-Hoko-Signature o X-Hoko-Timestamp', event, encabezados: names };
   }
+  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return { ok: false, reason: 'timestamp con más de 5 minutos de diferencia', event };
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${ts}.${raw}`)));
+  const expected = [...mac].map((b) => b.toString(16).padStart(2, '0')).join('');
+  // Comparación en tiempo constante.
+  let diff = expected.length ^ sig.length;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ (sig.charCodeAt(i) || 0);
+  return diff === 0 ? { ok: true, event } : { ok: false, reason: 'firma no coincide', event };
 }

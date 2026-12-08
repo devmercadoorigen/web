@@ -114,7 +114,7 @@ export default function InboundSheet() {
         <section className="sheet-hoko">
           <h2>Para Hoko</h2>
           <ol>
-            <li>Registrar el ingreso en el producto <b>ID {p.hoko_product_id}</b> (referencia <b>{p.hoko_reference}</b>) de la tienda Mercado Origen.</li>
+            <li>Registrar un <b>Ingreso</b> (no un Conteo) en el producto <b>ID {p.hoko_product_id}</b>{p.variant ? <> · variante <b>{p.variant}</b></> : null} (stock <b>{p.hoko_stock_id ?? '—'}</b>, referencia <b>{p.hoko_reference}</b>) de la tienda Mercado Origen, con motivo <b>«Otro»</b> y la nota <b>{r.code}</b>.</li>
             <li>Si el producto no corresponde, llega dañado o la cantidad no es <b>{r.quantity}</b>, reportarlo a Mercado Origen citando <b>{r.code}</b>{contact.whatsapp ? ` · WhatsApp ${contact.whatsapp}` : ''}{contact.email ? ` · ${contact.email}` : ''}.</li>
           </ol>
           <div className="sheet-sign">

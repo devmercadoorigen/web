@@ -8,7 +8,9 @@
 //       embajador con el botón "Actualizar" (máx. una vez por minuto).
 import { admin, cors, fail, json, sessionUser, siteUrl } from '../_shared/http.ts';
 import {
-  cellars, createProductEmpty, createProductWithVariants, deleteProduct, firstStockId, HokoError, hokoConfigured, listStocks, productDetail, stockAmount,
+  activateVariants, addVariantValue, cellars, createProductWithVariants, createSimpleProduct, createVariantStocks, deleteImage,
+  deleteProduct, firstStockId, HokoError, hokoConfigured, kg, listImages, listStocks, norm, patchVariant, productDetail,
+  type ProductData, renameVariantValue, stockAmount, updateProduct, uploadImageFromUrl, variantStocks,
 } from '../_shared/hoko.ts';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
@@ -233,49 +235,110 @@ async function imageUrls(sb: SupabaseClient, productId: string): Promise<string[
 }
 
 // ---------------------------------------------------------------------------
-// Cola hoko_product_queue: "ensure" deja en Hoko exactamente lo que debe existir para el
-// producto (uno por presentación, o uno solo si no tiene); "delete" borra en Hoko.
+// Cola hoko_product_queue (pg_cron cada minuto):
+//   ensure      -> deja el producto igual en Hoko (ficha, variantes, fotos)
+//   discontinue -> descontinúa una variante (Hoko no borra variantes)
+//   delete      -> borra el producto en Hoko cuando ya nadie lo usa
+// Pocos trabajos por llamado: Hoko admite 30 subidas de fotos por minuto.
 async function processProducts(sb: SupabaseClient) {
   const { data: jobs, error } = await sb.from('hoko_product_queue').select('*')
     .is('done_at', null).lte('next_attempt_at', new Date().toISOString())
-    .order('id').limit(10);
+    .order('id').limit(3);
   if (error) throw error;
   const { data: set } = await sb.from('shipping_settings').select('default_item_weight_g').maybeSingle();
   const results: string[] = [];
   for (const job of jobs ?? []) {
     try {
-      const msg = job.action === 'delete'
-        ? await deleteIfUnused(sb, job.hoko_product_id)
+      const msg = job.action === 'delete' ? await deleteIfUnused(sb, job.hoko_product_id)
+        : job.action === 'discontinue' ? await discontinue(sb, job.hoko_product_id, job.hoko_variant_id)
         : await ensureProduct(sb, job.product_id, set?.default_item_weight_g || 500);
-      await sb.from('hoko_product_queue').update({ done_at: new Date().toISOString(), last_error: null }).eq('id', job.id);
+      await sb.from('hoko_product_queue').update({ done_at: new Date().toISOString(), last_error: msg.slice(0, 500) }).eq('id', job.id);
       results.push(msg);
     } catch (e) {
-      const attempts = (job.attempts ?? 0) + 1;
       const msg = (e as Error).message ?? String(e);
       console.error('hoko product queue', job.id, msg);
+      if (e instanceof HokoError && e.status === 429) {
+        // Cupo de Hoko: se reintenta en un minuto sin gastar intentos.
+        await sb.from('hoko_product_queue').update({ next_attempt_at: new Date(Date.now() + 70_000).toISOString(), last_error: msg.slice(0, 500) }).eq('id', job.id);
+        results.push(`en espera (cupo de Hoko): ${msg}`);
+        break;
+      }
+      const attempts = (job.attempts ?? 0) + 1;
       // 6 intentos con espera creciente; después queda para revisión (last_error, sin done_at).
       await sb.from('hoko_product_queue').update({
         attempts, last_error: msg.slice(0, 500),
         next_attempt_at: new Date(Date.now() + (attempts >= 6 ? 7 * 24 * 3600_000 : Math.min(60, 2 ** attempts) * 60_000)).toISOString(),
       }).eq('id', job.id);
       results.push(`error: ${msg}`);
-      if (e instanceof HokoError && [401, 403, 429].includes(e.status)) break;
+      if (e instanceof HokoError && [401, 403].includes(e.status)) break;
     }
   }
   return { processed: jobs?.length ?? 0, results };
 }
 
+/** Borra el producto en Hoko si ya ningún vínculo lo usa. Las unidades de alta se dejan en 0 antes. */
 async function deleteIfUnused(sb: SupabaseClient, hokoProductId: number): Promise<string> {
   const { count } = await sb.from('hoko_items').select('id', { count: 'exact', head: true }).eq('hoko_product_id', hokoProductId);
   if (count) return `Hoko #${hokoProductId}: sigue en uso, no se borra`;
-  return `Hoko #${hokoProductId}: ${await deleteProduct(sb, hokoProductId)}`;
+  // Sin vínculos no puede tener remisiones (la base no deja borrar un producto con remisiones),
+  // así que cualquier unidad que quede es la del alta.
+  return `Hoko #${hokoProductId}: ${await deleteProduct(sb, hokoProductId, { zeroUnits: true })}`;
+}
+
+async function discontinue(sb: SupabaseClient, hokoProductId: number, hokoVariantId: number | null): Promise<string> {
+  if (!hokoVariantId) return `Hoko #${hokoProductId}: variante sin ID; la próxima sincronización la descontinúa`;
+  try {
+    await patchVariant(sb, hokoProductId, hokoVariantId, { status: 0 });
+  } catch (e) {
+    if (e instanceof HokoError && (e.status === 404 || /no se encontr/i.test(e.message))) return `Hoko #${hokoProductId}: ya no existe`;
+    throw e;
+  }
+  return `Hoko #${hokoProductId}: variante ${hokoVariantId} descontinuada`;
+}
+
+type Row = { id?: string; variant_id: string | null; hoko_product_id: number; hoko_stock_id: number | null; hoko_variant_id: number | null; hoko_reference: string; last_amount: number };
+
+/** Crea el producto en Hoko desde cero (simple o con variantes) y devuelve los vínculos. */
+async function createInHoko(sb: SupabaseClient, data: ProductData, variants: any[]): Promise<{ id: number; rows: Row[] }> {
+  if (!variants.length) {
+    const r = await createSimpleProduct(sb, data);
+    return { id: r.id, rows: [{ variant_id: null, hoko_product_id: r.id, hoko_stock_id: r.stockId, hoko_variant_id: null, hoko_reference: data.reference, last_amount: 0 }] };
+  }
+  const r = await createProductWithVariants(sb, data, variants.map((v) => ({ name: v.name, sku: v.sku })));
+  const vs = variantStocks(r.detail);
+  const rows = variants.map((v) => {
+    const hv = vs.find((x) => norm(x.label) === norm(v.name));
+    if (!hv?.stockId) throw new HokoError(`Hoko creó el producto #${r.id} pero no encontramos el stock de «${v.name}».`);
+    return { variant_id: v.id, hoko_product_id: r.id, hoko_stock_id: hv.stockId, hoko_variant_id: hv.variantId, hoko_reference: data.reference, last_amount: 0 };
+  });
+  return { id: r.id, rows };
+}
+
+/** Galería en Hoko = fotos del producto (si el número no coincide, se rehace). */
+async function syncImages(sb: SupabaseClient, productId: string, hokoId: number): Promise<string> {
+  const ours = await imageUrls(sb, productId);
+  const theirs = await listImages(sb, hokoId);
+  if (theirs.length === ours.length) return `${ours.length} fotos`;
+  for (const img of theirs) await deleteImage(sb, hokoId, img.id);
+  let ok = 0;
+  const failed: string[] = [];
+  for (const url of ours) {
+    try {
+      await uploadImageFromUrl(sb, hokoId, url);
+      ok++;
+    } catch (e) {
+      if (e instanceof HokoError && e.status === 429) throw e;   // se reintenta todo el trabajo luego
+      failed.push(`${url.split('/').pop()}: ${(e as Error).message}`);
+    }
+  }
+  return `${ok}/${ours.length} fotos subidas${failed.length ? ` (fallaron: ${failed.join('; ')})` : ''}`;
 }
 
 /**
- * Deja en Hoko lo que corresponde al producto: un producto simple, o UN producto con una
- * variante por presentación. La API de Hoko no permite agregar ni quitar variantes, así que
- * si cambian las presentaciones se crea el producto de nuevo y se borra el anterior; solo si
- * nunca tuvo remisiones (con remisiones el stock en Hoko es mercancía real).
+ * Deja en Hoko lo que corresponde al producto: ficha al día, una variante por presentación
+ * (las nuevas se agregan con stock 0, las renombradas se renombran, las que ya no están se
+ * descontinúan) y sus fotos. Los productos de antes que estaban partidos en varios productos
+ * de Hoko se rehacen como uno solo, si no tienen remisiones.
  */
 async function ensureProduct(sb: SupabaseClient, productId: string, defaultWeight: number): Promise<string> {
   const { data: p } = await sb.from('products')
@@ -283,52 +346,106 @@ async function ensureProduct(sb: SupabaseClient, productId: string, defaultWeigh
     .eq('id', productId).maybeSingle();
   if (!p) return 'el producto ya no existe';
   if (p.inventory_source !== 'hoko') return 'inventario propio: no va a Hoko';
-  const { data: items } = await sb.from('hoko_items').select('id, variant_id, hoko_product_id').eq('product_id', productId);
   const variants = [...((p.variants ?? []) as any[])].sort((a, b) => a.sort_order - b.sort_order);
-
-  const current = items ?? [];
-  const sameProduct = new Set(current.map((i) => i.hoko_product_id)).size === 1;
-  const ok = variants.length
-    ? current.length === variants.length && sameProduct && variants.every((v) => current.some((i) => i.variant_id === v.id))
-    : current.length === 1 && current[0].variant_id === null;
-  if (ok) return `${p.sku}: ya está en Hoko (#${current[0].hoko_product_id})`;
-
-  if (current.length) {
-    const { count } = await sb.from('hoko_inbounds').select('id', { count: 'exact', head: true }).in('hoko_item_id', current.map((i) => i.id));
-    if (count) throw new Error(`${p.sku}: cambiaron las presentaciones pero ya tiene remisiones a Hoko; hay que ajustarlo a mano en Hoko.`);
-  }
-
-  const grams = p.weight_grams || defaultWeight;
-  const base = {
+  const data: ProductData = {
     name: p.name,
     reference: p.sku.replace(/[^A-Za-z0-9]/g, '').toUpperCase(),
     description: p.short_description ?? `${p.name} — ${(p.ambassador as any)?.brand_name ?? 'Mercado Origen'} (Mercado Origen)`,
     length: Number(p.length_cm) || 10, width: Number(p.width_cm) || 10, height: Number(p.height_cm) || 10,
-    weight: Math.max(1, Math.ceil(grams / 1000)),
+    weight: kg(p.weight_grams || defaultWeight),
     price: p.price,   // en Hoko el precio es del producto: las variantes lo heredan
-    images: await imageUrls(sb, productId),
+  };
+  const { data: items } = await sb.from('hoko_items').select('id, variant_id, hoko_product_id, hoko_stock_id, hoko_variant_id').eq('product_id', productId);
+  const current = items ?? [];
+  const hokoIds = [...new Set(current.map((i) => i.hoko_product_id))];
+  const hasInbounds = async () => {
+    if (!current.length) return false;
+    const { count } = await sb.from('hoko_inbounds').select('id', { count: 'exact', head: true }).in('hoko_item_id', current.map((i) => i.id));
+    return !!count;
   };
 
-  // 1. Crear el nuevo en Hoko (si falla, lo anterior queda intacto).
-  let rows: { variant_id: string | null; hoko_product_id: number; hoko_stock_id: number | null; hoko_reference: string; last_amount: number }[];
-  let created: string;
-  if (variants.length) {
-    const r = await createProductWithVariants(sb, base, variants.map((v) => v.name));
-    rows = variants.map((v, i) => ({ variant_id: v.id, hoko_product_id: r.id, hoko_stock_id: r.stocks[i].stockId, hoko_reference: base.reference, last_amount: r.stocks[i].amount }));
-    created = `${p.sku} → Hoko #${r.id} con ${variants.length} variantes`;
-  } else {
-    const r = await createProductEmpty(sb, base);
-    rows = [{ variant_id: null, hoko_product_id: r.id, hoko_stock_id: r.stockId, hoko_reference: base.reference, last_amount: r.amount }];
-    created = `${p.sku} → Hoko #${r.id}${r.amount ? ` (queda con ${r.amount} u. en Hoko hasta un conteo en 0)` : ''}`;
+  // Rehacer desde cero: nunca estuvo en Hoko, estaba partido en varios productos, o pasó de
+  // tener presentaciones a no tenerlas (Hoko no quita variantes).
+  const rebuild = !current.length || hokoIds.length > 1 || (!variants.length && current.some((i) => i.variant_id));
+  if (rebuild) {
+    if (await hasInbounds()) throw new Error(`${p.sku}: hay que rehacerlo en Hoko pero ya tiene remisiones; ajustarlo a mano.`);
+    const r = await createInHoko(sb, data, variants);
+    if (current.length) await sb.from('hoko_items').delete().in('id', current.map((i) => i.id));   // encola el borrado de los anteriores
+    const { error } = await sb.from('hoko_items').insert(r.rows.map((row) => ({ ...row, product_id: p.id })));
+    if (error) {
+      await sb.from('hoko_product_queue').insert({ action: 'delete', hoko_product_id: r.id });
+      throw new Error(`Creado en Hoko (#${r.id}) pero no se guardó aquí: ${error.message}`);
+    }
+    const fotos = await syncImages(sb, p.id, r.id);
+    return `${p.sku} → Hoko #${r.id}${variants.length ? ` con ${variants.length} variantes` : ''}${hokoIds.length ? ` (reemplaza ${hokoIds.map((x) => '#' + x).join(', ')})` : ''} · ${fotos}`;
   }
 
-  // 2. Quitar los vínculos anteriores (su trigger encola el borrado en Hoko) y guardar los nuevos.
-  if (current.length) await sb.from('hoko_items').delete().in('id', current.map((i) => i.id));
-  const { error } = await sb.from('hoko_items').insert(rows.map((r) => ({ ...r, product_id: p.id })));
-  if (error) {
-    await sb.from('hoko_product_queue').insert({ action: 'delete', hoko_product_id: rows[0].hoko_product_id });
-    throw new Error(`Creado en Hoko (#${rows[0].hoko_product_id}) pero no se guardó aquí: ${error.message}`);
+  // Ya existe como un solo producto en Hoko: actualizar.
+  const H = hokoIds[0];
+  const out: string[] = [];
+  await updateProduct(sb, H, data);
+  let d = await productDetail(sb, H);
+  const cellarId = Number((d.stock ?? [])[0]?.cellar_id) || (await cellars(sb))[0]?.id;
+
+  if (variants.length) {
+    // De producto simple a producto con presentaciones: el stock que tenía pasa a la primera.
+    const simple = current.find((i) => i.variant_id === null);
+    if (simple) {
+      const r = await activateVariants(sb, H, variants.map((v) => v.name), { [String(simple.hoko_stock_id)]: variants[0].name });
+      const first = (r.variants ?? []).find((v) => norm(v.label) === norm(variants[0].name));
+      await sb.from('hoko_items').update({ variant_id: variants[0].id, hoko_variant_id: first?.id ?? null }).eq('id', simple.id);
+      simple.variant_id = variants[0].id;
+      out.push('variantes activadas');
+      d = await productDetail(sb, H);
+    }
+
+    let hv = variantStocks(d);
+    const used = new Set<number>();
+    for (const v of variants) {
+      const item = current.find((i) => i.variant_id === v.id);
+      if (item) {
+        const mine = hv.find((x) => x.stockId === item.hoko_stock_id) ?? hv.find((x) => x.variantId === item.hoko_variant_id);
+        if (!mine) continue;
+        used.add(mine.variantId);
+        if (!item.hoko_variant_id) await sb.from('hoko_items').update({ hoko_variant_id: mine.variantId }).eq('id', item.id);
+        if (norm(mine.label) !== norm(v.name)) { await renameVariantValue(sb, H, mine.label, v.name); out.push(`renombrada «${v.name}»`); }
+        if (mine.status === 0) { await patchVariant(sb, H, mine.variantId, { status: 1 }); out.push(`reactivada «${v.name}»`); }
+        continue;
+      }
+      // Presentación nueva: reutiliza una variante descontinuada con el mismo nombre, o agrega una.
+      let target = hv.find((x) => norm(x.label) === norm(v.name) && !used.has(x.variantId));
+      if (target && target.status === 0) await patchVariant(sb, H, target.variantId, { status: 1 });
+      if (!target) {
+        const r = await addVariantValue(sb, H, v.name);
+        const nv = (r.variants ?? []).find((x) => norm(x.label) === norm(v.name));
+        if (!nv) throw new HokoError(`Hoko no devolvió la variante «${v.name}».`);
+        target = { variantId: Number(nv.id), label: nv.label, status: 1, stockId: null, cellarId: null };
+      }
+      let stockId = target.stockId;
+      if (!stockId) {
+        const s = await createVariantStocks(sb, H, cellarId, [target.variantId]);
+        stockId = Number((s.stocks ?? []).find((x) => Number(x.product_variant_id) === target!.variantId)?.stock_id) || null;
+        if (!stockId) throw new HokoError(`Hoko no creó el stock de «${v.name}».`);
+      }
+      await patchVariant(sb, H, target.variantId, { sku: v.sku.slice(0, 60) }).catch((e) => console.error('hoko sku variante', e));
+      const { error } = await sb.from('hoko_items').insert({
+        product_id: p.id, variant_id: v.id, hoko_product_id: H, hoko_stock_id: stockId, hoko_variant_id: target.variantId,
+        hoko_reference: data.reference, last_amount: await stockAmount(sb, stockId),
+      });
+      if (error) throw new Error(`Variante «${v.name}» creada en Hoko pero no se guardó aquí: ${error.message}`);
+      used.add(target.variantId);
+      out.push(`agregada «${v.name}»`);
+    }
+    // Variantes activas en Hoko que ya no son presentaciones del producto: se descontinúan.
+    hv = variantStocks(await productDetail(sb, H));
+    for (const x of hv) {
+      if (x.status !== 0 && !used.has(x.variantId)) {
+        await patchVariant(sb, H, x.variantId, { status: 0 });
+        out.push(`descontinuada «${x.label}»`);
+      }
+    }
   }
-  const old = [...new Set(current.map((i) => i.hoko_product_id))].map((x) => '#' + x).join(', ');
-  return current.length ? `${created} (reemplaza ${old})` : created;
+
+  out.push(await syncImages(sb, p.id, H));
+  return `${p.sku}: Hoko #${H} al día · ${out.join(' · ')}`;
 }

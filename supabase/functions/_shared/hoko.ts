@@ -62,12 +62,14 @@ async function token(sb: SupabaseClient, fresh = false): Promise<string> {
 }
 
 /** Petición autenticada; si el token venció (401) inicia sesión de nuevo una vez. */
-export async function hoko<T = unknown>(sb: SupabaseClient, method: 'GET' | 'POST' | 'DELETE', path: string, fields?: Record<string, unknown>, asJson = false): Promise<T> {
+export async function hoko<T = unknown>(sb: SupabaseClient, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, fields?: Record<string, unknown> | FormData, asJson = false): Promise<T> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const t = await token(sb, attempt > 0);
     let body: FormData | string | undefined;
     const headers: Record<string, string> = { Accept: 'application/json', Authorization: `Bearer ${t}` };
-    if (fields && asJson) {
+    if (fields instanceof FormData) {
+      body = fields;   // archivos (imágenes): fetch arma el multipart
+    } else if (fields && asJson) {
       // JSON conserva los números (Hoko rechaza un stock "0" enviado como texto de formulario).
       body = JSON.stringify(Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined && v !== null)));
       headers['Content-Type'] = 'application/json';
@@ -129,87 +131,180 @@ export async function syncCities(sb: SupabaseClient): Promise<number> {
   return rows.length;
 }
 
+
 // ---------------------------------------------------------------------------
-// Inventario (productos propios en la bodega de Hoko)
-//   · POST /member/product/create          -> product_id (con su stock inicial)
-//   · GET  /member/product/detail?id=      -> producto con sus stocks (id = stock_id, amount)
-//   · GET  /member/product/list-with-stock -> productos con stock > 0 (stock_id, amount)
-//   · GET  /member/cellar/list             -> bodegas de la tienda
+// Productos propios en la bodega de Hoko
+//   · POST   /member/product/create                  -> product_id (simple, o con variant_options)
+//   · GET    /member/product/update?...               -> reemplaza la ficha completa (todos los campos)
+//   · GET    /member/product/detail?id=               -> ficha, variantes y stocks
+//   · DELETE /member/product/delete?product_id=       -> solo productos sin pedidos ni unidades
+//   · POST   /member/product/{id}/variants            -> activar variantes en un producto simple
+//   · POST   /member/product/{id}/variants/values     -> agregar un valor (variante nueva, sin stock)
+//   · PUT    /member/product/{id}/variants/values     -> renombrar un valor
+//   · PATCH  /member/product/{id}/variants/{id}       -> descontinuar/reactivar, SKU
+//   · POST   /member/product/{id}/stocks              -> stock en bodega para variantes nuevas
+//   · GET/POST/DELETE /member/product/{id}/images     -> galería (archivo, campo "image"; no URLs)
+//   · POST   /member/inventory/movements              -> Ingreso / Salida / Conteo
+//   · GET    /member/cellar/list                      -> bodegas de la tienda
+// Notas confirmadas con Hoko (dic. 2026): peso en kg (admite decimales), medidas en cm; "tax" no
+// existe (no se envía); update rechaza parámetros en 0 o vacíos; un producto simple se crea con
+// al menos 1 unidad y se deja en 0 con un Conteo; con variantes cada stock arranca en 0.
 // ---------------------------------------------------------------------------
 
-export type HokoStock = { id?: number; stock_id?: number; cellar_id?: number; amount?: number | string };
-export type HokoProduct = { id: number; name?: string; reference?: string; images?: string[] | null; stock?: HokoStock[] };
+export type HokoStock = {
+  id?: number; stock_id?: number; cellar_id?: number; amount?: number | string;
+  product_variant_id?: number | null; variant_label?: string | null; variant_option_values?: Record<string, string> | null;
+};
+export type HokoVariant = { id: number; label: string; option_values?: Record<string, string>; sku?: string | null; status?: number };
+export type HokoProduct = {
+  id: number; name?: string; reference?: string; variants?: HokoVariant[]; variant_options?: { name: string; values: string[] }[] | null;
+  stock?: HokoStock[]; gallery?: unknown[];
+};
 export type HokoCellar = { id: number; name?: string; address?: string; city_id?: number; city_name?: string };
 
-/** Crea el producto en Hoko y devuelve su product_id. Las medidas van en cm y el peso en kg. */
-export async function createProduct(sb: SupabaseClient, p: {
+export const VARIANT_DIMENSION = 'Presentación';
+export const norm = (s: unknown) => String(s ?? '').normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
+
+export type ProductData = {
   name: string; reference: string; description?: string;
-  length: number; width: number; height: number; weight: number;
-  price: number; stock: number; images?: string[];
-}): Promise<number> {
-  const body: Record<string, unknown> = {
-    name: p.name.slice(0, 250),
-    reference: p.reference.slice(0, 255),
-    description: p.description?.slice(0, 2000),
-    height: p.height,
-    width: p.width,
-    length: p.length,
-    weight: p.weight,
-    minimal_price: p.price,
-    price_dropshipping: p.price,
-    price_by_unit: p.price,
-    tax: 0,
-    stock: p.stock,
-  };
-  // Hoko no documenta cómo subir imágenes por la API: se envían las URLs (la respuesta de
-  // Hoko trae "images" como lista de URLs). Si las rechaza, el producto se crea sin ellas.
-  let data: { product_id?: number; id?: number };
-  if (p.images?.length) {
-    try {
-      data = await hoko(sb, 'POST', '/member/product/create', { ...body, images: p.images.slice(0, 10) }, true);
-    } catch (e) {
-      if (!(e instanceof HokoError) || !/imag/i.test(e.message)) throw e;
-      console.error('hoko create: imágenes rechazadas, se crea sin ellas', e.message);
-      data = await hoko(sb, 'POST', '/member/product/create', body, true);
-    }
-  } else {
-    data = await hoko(sb, 'POST', '/member/product/create', body, true);
-  }
-  const id = Number(data?.product_id ?? data?.id);
-  if (!Number.isFinite(id) || id <= 0) throw new HokoError('Hoko no devolvió el ID del producto creado.');
-  return id;
-}
+  length: number; width: number; height: number; weight: number; price: number;
+};
+
+/** Peso en kg con hasta 3 decimales (Hoko lo admite) y nunca 0. */
+export const kg = (grams: number) => Math.max(0.01, Math.round(grams) / 1000);
+
+const productFields = (p: ProductData) => ({
+  name: p.name.slice(0, 250),
+  reference: p.reference.slice(0, 255),
+  description: (p.description || p.name).slice(0, 2000),
+  height: p.height, width: p.width, length: p.length, weight: p.weight,
+  minimal_price: p.price, price_dropshipping: p.price, price_by_unit: p.price,
+});
 
 export const productDetail = (sb: SupabaseClient, id: number) =>
   hoko<HokoProduct>(sb, 'GET', `/member/product/detail?id=${encodeURIComponent(String(id))}`);
-
-/** Productos con stock > 0. Hoko responde error cuando la tienda no tiene productos: eso es una lista vacía. */
-export async function listWithStock(sb: SupabaseClient): Promise<HokoProduct[]> {
-  try {
-    const data = await hoko<HokoProduct[] | { data?: HokoProduct[] }>(sb, 'GET', '/member/product/list-with-stock');
-    if (Array.isArray(data)) return data;
-    if (Array.isArray((data as { data?: HokoProduct[] })?.data)) return (data as { data: HokoProduct[] }).data;
-    throw new HokoError('Hoko devolvió un listado de productos que no entendemos.');
-  } catch (e) {
-    if (e instanceof HokoError && /no tienes productos/i.test(e.message)) return [];
-    throw e;
-  }
-}
 
 export async function cellars(sb: SupabaseClient): Promise<HokoCellar[]> {
   const data = await hoko<{ cellars?: HokoCellar[] }>(sb, 'GET', '/member/cellar/list');
   return Array.isArray(data?.cellars) ? data.cellars : [];
 }
 
-/** Unidades de un producto sumando todas sus bodegas. */
-export const totalAmount = (p: HokoProduct) =>
-  (p.stock ?? []).reduce((s, x) => s + Math.max(0, Math.floor(Number(x.amount) || 0)), 0);
-
 export const firstStockId = (p: HokoProduct) => {
   const s = (p.stock ?? [])[0];
   const id = Number(s?.stock_id ?? s?.id);
   return Number.isFinite(id) && id > 0 ? id : null;
 };
+
+/** Ingreso (in), Salida (out) o Conteo (count) por stock. Devuelve el resultado por línea. */
+export async function inventoryMovement(sb: SupabaseClient, m: {
+  cellarId: number; mode: 'in' | 'out' | 'count'; reason: string; note?: string; lines: { stock_id: number; quantity: number }[];
+}) {
+  const r = await hoko<{ results?: { stock_id: number; ok: boolean; skipped?: boolean; message?: string }[] }>(sb, 'POST', '/member/inventory/movements', {
+    cellar_id: m.cellarId, mode: m.mode, reason: m.reason, note: m.note?.slice(0, 120), lines: m.lines.slice(0, 200),
+  }, true);
+  const bad = (r?.results ?? []).filter((x) => !x.ok && !x.skipped);
+  if (bad.length) throw new HokoError(`Movimiento de inventario: ${bad.map((b) => `${b.stock_id} ${b.message ?? ''}`).join('; ')}`);
+  return r?.results ?? [];
+}
+
+/** Deja en 0 los stocks dados (Conteo). */
+export const zeroStocks = (sb: SupabaseClient, cellarId: number, stockIds: number[]) =>
+  stockIds.length ? inventoryMovement(sb, { cellarId, mode: 'count', reason: 'count', lines: stockIds.map((stock_id) => ({ stock_id, quantity: 0 })) }) : Promise.resolve([]);
+
+/** Producto simple: se crea con 1 unidad (Hoko no acepta 0) y se deja en 0 con un Conteo. */
+export async function createSimpleProduct(sb: SupabaseClient, p: ProductData): Promise<{ id: number; stockId: number; cellarId: number }> {
+  const data = await hoko<{ product_id?: number; id?: number }>(sb, 'POST', '/member/product/create', { ...productFields(p), stock: 1 }, true);
+  const id = Number(data?.product_id ?? data?.id);
+  if (!Number.isFinite(id) || id <= 0) throw new HokoError('Hoko no devolvió el ID del producto creado.');
+  const d = await productDetail(sb, id);
+  const st = (d.stock ?? [])[0];
+  const stockId = Number(st?.id ?? st?.stock_id), cellarId = Number(st?.cellar_id);
+  if (!stockId || !cellarId) throw new HokoError(`Hoko creó el producto #${id} sin stock en bodega.`);
+  await zeroStocks(sb, cellarId, [stockId]);
+  return { id, stockId, cellarId };
+}
+
+/** Variantes de un producto con su stock (stock_id por variante). */
+export function variantStocks(d: HokoProduct) {
+  return (d.variants ?? []).map((v) => {
+    const st = (d.stock ?? []).find((s) => Number(s.product_variant_id) === Number(v.id));
+    return { variantId: Number(v.id), label: v.label, status: v.status ?? 1, stockId: st ? Number(st.id ?? st.stock_id) : null, cellarId: st ? Number(st.cellar_id) : null };
+  });
+}
+
+/** UN producto con una variante por presentación; cada stock arranca en 0. SKU propio por variante. */
+export async function createProductWithVariants(sb: SupabaseClient, p: ProductData, variants: { name: string; sku: string }[]) {
+  const data = await hoko<{ product_id?: number; id?: number }>(sb, 'POST', '/member/product/create', {
+    ...productFields(p),
+    variant_options: [{ name: VARIANT_DIMENSION, values: variants.map((v) => v.name) }],
+    stocks: variants.map((v) => ({ label: v.name, amount: 0, sku: v.sku.slice(0, 60) })),
+  }, true);
+  const id = Number(data?.product_id ?? data?.id);
+  if (!Number.isFinite(id) || id <= 0) throw new HokoError('Hoko no devolvió el ID del producto creado.');
+  return { id, detail: await productDetail(sb, id) };
+}
+
+/** Actualiza la ficha (update reemplaza todo: se mandan siempre todos los campos). */
+export async function updateProduct(sb: SupabaseClient, id: number, p: ProductData) {
+  const q = new URLSearchParams(Object.entries({ product_id: id, ...productFields(p) }).map(([k, v]) => [k, String(v)]));
+  await hoko(sb, 'GET', `/member/product/update?${q}`);
+}
+
+export const activateVariants = (sb: SupabaseClient, id: number, names: string[], legacy: Record<string, string>) =>
+  hoko<{ variants?: HokoVariant[] }>(sb, 'POST', `/member/product/${id}/variants`, { options: [{ name: VARIANT_DIMENSION, values: names }], legacy }, true);
+export const addVariantValue = (sb: SupabaseClient, id: number, value: string) =>
+  hoko<{ variants?: HokoVariant[] }>(sb, 'POST', `/member/product/${id}/variants/values`, { dimension: VARIANT_DIMENSION, value }, true);
+export const renameVariantValue = (sb: SupabaseClient, id: number, from: string, to: string) =>
+  hoko<{ variants?: HokoVariant[] }>(sb, 'PUT', `/member/product/${id}/variants/values`, { dimension: VARIANT_DIMENSION, from, to }, true);
+export const patchVariant = (sb: SupabaseClient, id: number, variantId: number, body: { status?: 0 | 1; sku?: string | null }) =>
+  hoko<{ variants?: HokoVariant[] }>(sb, 'PATCH', `/member/product/${id}/variants/${variantId}`, body, true);
+export const createVariantStocks = (sb: SupabaseClient, id: number, cellarId: number, variantIds: number[]) =>
+  hoko<{ stocks?: { stock_id: number; product_variant_id: number | null }[] }>(sb, 'POST', `/member/product/${id}/stocks`, {
+    cellar_id: cellarId, amounts: Object.fromEntries(variantIds.map((v) => [String(v), 0])),
+  }, true);
+
+export type HokoImage = { id: number; url: string; order?: number };
+export async function listImages(sb: SupabaseClient, id: number): Promise<HokoImage[]> {
+  const r = await hoko<{ images?: HokoImage[] }>(sb, 'GET', `/member/product/${id}/images`);
+  return r?.images ?? [];
+}
+export const deleteImage = (sb: SupabaseClient, id: number, mediaId: number) => hoko(sb, 'DELETE', `/member/product/${id}/images/${mediaId}`);
+
+/** Sube una imagen descargándola de su URL pública (Hoko solo acepta archivos). */
+export async function uploadImageFromUrl(sb: SupabaseClient, id: number, url: string) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`No se pudo descargar la foto (${res.status}): ${url}`);
+  const blob = await res.blob();
+  const ext = (url.split('?')[0].match(/\.(jpe?g|png|webp)$/i)?.[1] ?? 'webp').toLowerCase();
+  const type = blob.type && blob.type.startsWith('image/') ? blob.type : `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+  const form = new FormData();
+  form.set('image', new Blob([await blob.arrayBuffer()], { type }), `foto.${ext}`);
+  return hoko<{ image?: HokoImage }>(sb, 'POST', `/member/product/${id}/images`, form);
+}
+
+/** Borra el producto en Hoko. Si tiene unidades (HAS_UNITS) se dejan en 0 antes, solo si quien llama lo permite. */
+export async function deleteProduct(sb: SupabaseClient, id: number, opts: { zeroUnits?: boolean } = {}): Promise<'borrado' | 'no existía'> {
+  const del = () => hoko(sb, 'DELETE', `/member/product/delete?product_id=${encodeURIComponent(String(id))}`);
+  try {
+    await del();
+    return 'borrado';
+  } catch (e) {
+    if (!(e instanceof HokoError)) throw e;
+    if (e.status === 404 || e.code === 'NOT_FOUND' || /no se encontr|no existe/i.test(e.message)) return 'no existía';
+    if (e.code === 'HAS_UNITS' && opts.zeroUnits) {
+      const d = await productDetail(sb, id);
+      const byCellar = new Map<number, number[]>();
+      for (const s of d.stock ?? []) {
+        const c = Number(s.cellar_id), sid = Number(s.id ?? s.stock_id);
+        if (c && sid) byCellar.set(c, [...(byCellar.get(c) ?? []), sid]);
+      }
+      for (const [c, ids] of byCellar) await zeroStocks(sb, c, ids);
+      await del();
+      return 'borrado';
+    }
+    throw e;
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Órdenes (despacho desde la bodega de Hoko)
@@ -256,34 +351,6 @@ export const orderDetail = (sb: SupabaseClient, orderId: number) =>
 export const cancelOrder = (sb: SupabaseClient, orderId: number) =>
   hoko(sb, 'POST', `/member/order/cancel/${orderId}`, {});
 
-/**
- * Crea el producto en Hoko. Hoko exige stock > 0 al crear (toma el 0 como vacío) y su API no
- * permite bajarlo después: se crea con 1 unidad y esa unidad se deja en 0 con un "Conteo" en el
- * panel de Hoko (Inventario de la bodega). Devuelve las unidades que Hoko dice tener: quien llama
- * las guarda como last_amount para que la sincronización no las cuente como recibidas.
- */
-export async function createProductEmpty(sb: SupabaseClient, p: {
-  name: string; reference: string; description?: string;
-  length: number; width: number; height: number; weight: number; price: number; images?: string[];
-}): Promise<{ id: number; stockId: number | null; amount: number; images: number; warning?: string }> {
-  const id = await createProduct(sb, { ...p, stock: 1 });
-  let warning: string | undefined;
-  let stockId: number | null = null;
-  let amount = 1;
-  let images = 0;
-  try {
-    const d = await productDetail(sb, id);
-    stockId = firstStockId(d);
-    images = Array.isArray(d.images) ? d.images.length : 0;
-    if (p.images?.length) console.log('hoko create imágenes', JSON.stringify({ id, enviadas: p.images.length, en_hoko: images }));
-    if (stockId) amount = await stockAmount(sb, stockId);
-  } catch (e) {
-    console.error('hoko detail tras crear', id, e);
-  }
-  if (amount > 0) warning = `queda con ${amount} u. en Hoko hasta el conteo en 0`;
-  return { id, stockId, amount, images, warning };
-}
-
 // ---------------------------------------------------------------------------
 // Stock REAL. Ojo: /member/product/detail y /member/product/list-with-stock devuelven el
 // "amount" guardado al crear el producto y NO reflejan los movimientos de inventario
@@ -305,55 +372,4 @@ export async function listStocks(sb: SupabaseClient): Promise<StockRow[]> {
 export async function stockAmount(sb: SupabaseClient, stockId: number): Promise<number> {
   const d = await hoko<{ amount?: number | string }>(sb, 'GET', `/member/stock/detail?id=${encodeURIComponent(String(stockId))}`);
   return Math.max(0, Math.floor(Number(d?.amount) || 0));
-}
-
-/** Borra el producto en Hoko (irreversible). Si ya no existe allá, se da por borrado. */
-export async function deleteProduct(sb: SupabaseClient, id: number): Promise<'borrado' | 'no existía'> {
-  try {
-    await hoko(sb, 'DELETE', `/member/product/delete?product_id=${encodeURIComponent(String(id))}`);
-    return 'borrado';
-  } catch (e) {
-    if (e instanceof HokoError && (e.status === 404 || /no existe|not found|no encontrado/i.test(e.message))) return 'no existía';
-    throw e;
-  }
-}
-
-const norm = (s: unknown) => String(s ?? '').normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
-
-/**
- * Crea UN producto con variantes ("Presentación": una por nombre). Cada variante nace con
- * su propio stock en 0 (con variantes Hoko ignora el stock inicial). Devuelve el stock_id
- * de cada presentación, emparejado por nombre.
- */
-export async function createProductWithVariants(sb: SupabaseClient, p: {
-  name: string; reference: string; description?: string;
-  length: number; width: number; height: number; weight: number; price: number; images?: string[];
-}, names: string[]): Promise<{ id: number; stocks: { name: string; stockId: number; amount: number }[] }> {
-  const body: Record<string, unknown> = {
-    name: p.name.slice(0, 250),
-    reference: p.reference.slice(0, 255),
-    description: p.description?.slice(0, 2000),
-    height: p.height, width: p.width, length: p.length, weight: p.weight,
-    minimal_price: p.price, price_dropshipping: p.price, price_by_unit: p.price,
-    tax: 0,
-    stock: 1,   // Hoko lo exige pero con variantes lo ignora
-    variant_options: [{ name: 'Presentación', values: names }],
-  };
-  if (p.images?.length) body.images = p.images.slice(0, 10);
-  const data = await hoko<{ product_id?: number; id?: number }>(sb, 'POST', '/member/product/create', body, true);
-  const id = Number(data?.product_id ?? data?.id);
-  if (!Number.isFinite(id) || id <= 0) throw new HokoError('Hoko no devolvió el ID del producto creado.');
-
-  const d = await productDetail(sb, id);
-  const stocks: { name: string; stockId: number; amount: number }[] = [];
-  for (const name of names) {
-    const st = (d.stock ?? []).find((s: any) =>
-      norm(s.variant_label) === norm(name) || norm(s.variant_option_values?.['Presentación']) === norm(name));
-    const stockId = Number(st?.id ?? st?.stock_id);
-    if (!st || !Number.isFinite(stockId)) {
-      throw new HokoError(`Hoko creó el producto #${id} pero no encontramos el stock de «${name}».`);
-    }
-    stocks.push({ name, stockId, amount: await stockAmount(sb, stockId) });
-  }
-  return { id, stocks };
 }
