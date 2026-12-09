@@ -5,7 +5,7 @@ import { dateTime, money, ORDER_STATUS } from '../../lib/format.js';
 import { useTitle } from '../../lib/useTitle.js';
 import { Icon } from '../../components/ui.jsx';
 import { LABELS, PATHS } from '../territory/Territory.jsx';
-import { DailySalesChart, HuilaHeatmap, RankBars } from './kit.jsx';
+import { DailySalesChart, DailyVisitsChart, HuilaHeatmap, RankBars } from './kit.jsx';
 
 const ACTION = { insert: 'creó', update: 'editó', delete: 'eliminó', sku_changed: 'cambió el SKU de', ambassador_invited: 'invitó a', ambassador_linked: 'vinculó una cuenta a', user_deactivated: 'desactivó', user_activated: 'reactivó', payments_mode_changed: 'cambió el modo de' };
 const ENTITY = { products: 'un producto', ambassadors: 'un embajador', ambassador_private: 'datos privados de un embajador', orders: 'un pedido', coupons: 'un cupón', kits: 'un kit', kit_items: 'un kit', categories: 'una categoría', faqs: 'una pregunta frecuente', site_settings: 'textos del sitio', payments_mode: 'pagos (prueba / producción)', profiles: 'un usuario', reviews: 'una reseña', ambassador_payouts: 'una liquidación', ambassador_badges: 'una insignia', ambassador_applications: 'una solicitud', order_items: 'un item de pedido', subregions: 'una zona', municipalities: 'un municipio', shipping_settings: 'el envío' };
@@ -31,6 +31,49 @@ function Alert({ tone = 'warn', icon, title, children, to, cta }) {
   );
 }
 
+
+const NUM = (n) => Number(n || 0).toLocaleString('es-CO');
+const DEVICE = { movil: 'Celular', tablet: 'Tableta', escritorio: 'Computador' };
+const PAGE = { '/': 'Inicio', '/tienda': 'Tienda', '/embajadores': 'Embajadores', '/kits': 'Kits', '/carrito': 'Carrito', '/checkout': 'Finalizar compra', '/pago/resultado': 'Resultado del pago', '/quiero-ser-embajador': 'Quiero ser embajador', '/login': 'Ingresar', '/registro': 'Registro' };
+const pageLabel = (path) => PAGE[path] ?? path;
+
+/** Visitas a la tienda (analítica propia: tabla page_views). */
+function Traffic() {
+  const q = useQuery({
+    queryKey: ['admin', 'traffic'],
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('admin_traffic', { p_days: 30 });
+      if (error) throw error;
+      return data;
+    },
+  });
+  if (q.isLoading) return <div className="skeleton" style={{ height: 260 }} />;
+  if (q.error) return <p className="notice notice-error">No pudimos cargar las visitas: {q.error.message}</p>;
+  const t = q.data;
+  const conv = t.period.visitors ? Math.round((t.period.orders / t.period.visitors) * 1000) / 10 : null;
+  return (
+    <>
+      <div className="kpi-grid">
+        <Kpi icon="user" label="Visitantes hoy" value={NUM(t.today.visitors)} tone="verde" hint={`${NUM(t.today.views)} páginas vistas`} />
+        <Kpi icon="user" label="Esta semana" value={NUM(t.week.visitors)} hint={`${NUM(t.week.views)} páginas vistas`} />
+        <Kpi icon="user" label="Este mes" value={NUM(t.month.visitors)} hint={`${NUM(t.month.views)} páginas vistas`} />
+        <Kpi icon="bag" label="Conversión" value={conv === null ? '—' : `${conv.toLocaleString('es-CO')}%`} hint={`${t.period.orders} pedidos pagados / ${NUM(t.period.visitors)} visitantes (30 días)`} />
+      </div>
+      <section className="panel">
+        <h2 className="panel-title">Visitantes de los últimos 30 días</h2>
+        <p className="muted small">{NUM(t.period.visitors)} visitantes · {NUM(t.period.visits)} visitas · {NUM(t.period.views)} páginas vistas. No cuenta administradores ni navegadores con “No rastrear”.</p>
+        <DailyVisitsChart series={t.series} />
+      </section>
+      <div className="pn-cols adm-cols-3">
+        <section className="panel"><h2 className="panel-title">Páginas más vistas</h2><p className="muted small">Últimos 30 días</p><RankBars items={t.top_pages.map((x) => ({ ...x, name: pageLabel(x.name) }))} value="views" fmt={NUM} empty="Sin visitas todavía." /></section>
+        <section className="panel"><h2 className="panel-title">De dónde llegan</h2><p className="muted small">Visitas de los últimos 30 días</p><RankBars items={t.sources} value="visits" fmt={NUM} empty="Sin visitas todavía." /></section>
+        <section className="panel"><h2 className="panel-title">Dispositivos</h2><p className="muted small">Visitantes de los últimos 30 días</p><RankBars items={t.devices.map((x) => ({ ...x, name: DEVICE[x.name] ?? x.name }))} value="visitors" fmt={NUM} empty="Sin visitas todavía." /></section>
+      </div>
+    </>
+  );
+}
+
 export default function Dashboard() {
   useTitle('Administración');
   const q = useQuery({
@@ -52,7 +95,7 @@ export default function Dashboard() {
 
   return (
     <div className="pn-stack">
-      <header className="pn-head"><h1>Resumen</h1><p className="muted">Ventas y operación de Mercado Origen. Se actualiza cada minuto.</p></header>
+      <header className="pn-head"><h1>Resumen</h1><p className="muted">Ventas, visitas y operación de Mercado Origen. Se actualiza cada minuto.</p></header>
 
       {d.environment === 'sandbox' && (
         <Link to="/admin/pagos" className="pn-callout">
@@ -75,6 +118,8 @@ export default function Dashboard() {
         <h2 className="panel-title">Ventas de los últimos 30 días</h2>
         <DailySalesChart series={d.series} />
       </section>
+
+      <Traffic />
 
       <section className="panel">
         <h2 className="panel-title">Pedidos por estado</h2>

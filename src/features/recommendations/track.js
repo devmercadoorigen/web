@@ -37,7 +37,7 @@ export function getSessionId() {
   return sid;
 }
 
-const optedOut = () => {
+export const optedOut = () => {
   try {
     return navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
   } catch {

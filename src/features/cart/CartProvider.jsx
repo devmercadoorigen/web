@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { supabase } from '../../lib/supabase.js';
 import { money } from '../../lib/format.js';
 import { track } from '../recommendations/track.js';
+import { trackAddToCart } from '../../lib/analytics.js';
 import { useToast } from '../../components/Toast.jsx';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { useCatalog } from '../catalog/CatalogProvider.jsx';
@@ -163,6 +164,8 @@ export function CartProvider({ children }) {
       if (key.startsWith('p:')) track('cart', id);
       else if (key.startsWith('v:')) track('cart', catalog.variantById(id)?.product.id);
       else if (key.startsWith('k:')) catalog.kitById(id)?.items.forEach((pid) => track('cart', pid));
+      const info = lineInfo(key);
+      if (info) trackAddToCart({ id: info.id, name: info.name, price: info.price, qty: qty - (prev[key] || 0) });
       notify(left > 0 ? `Añadido. Te faltan ${money(left)} para el envío gratis` : 'Añadido. Tu envío es gratis');
     },
     [notify, lineInfo, catalog, persist]

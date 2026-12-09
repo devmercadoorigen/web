@@ -9,6 +9,7 @@ import { useAuth } from '../auth/AuthProvider.jsx';
 import { useCart } from '../cart/CartProvider.jsx';
 import { clearPending, PAYMENT_LABEL, paymentStatus, readPending, retryPayment } from './api.js';
 import { openWompi } from './wompi.js';
+import { trackPurchase } from '../../lib/analytics.js';
 
 const MAX_WAIT_MS = 3 * 60_000;
 
@@ -46,6 +47,7 @@ export default function PaymentResultPage() {
     if (status !== 'APPROVED' || cleared.current) return;
     if (pending?.order_number === s.order_number || !pending) {
       cleared.current = true;
+      trackPurchase({ orderNumber: s.order_number, total: s.total });
       clear();
       clearPending();
       qc.invalidateQueries({ queryKey: ['orders'] });

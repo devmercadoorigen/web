@@ -11,6 +11,7 @@ import { removeBoot } from '../lib/boot.js';
 import { ChristmasLayer } from '../features/xmas/Christmas.jsx';
 import { ConsentGate } from '../features/auth/ConsentGate.jsx';
 import { WelcomeWheel } from '../features/wheel/WelcomeWheel.jsx';
+import { AnalyticsTracker, CookieBanner } from '../features/analytics/Analytics.jsx';
 
 // Al cambiar de ruta (sin #ancla) la página empieza arriba, como una navegación normal.
 function useScrollReset() {
@@ -49,6 +50,8 @@ export default function RootLayout() {
       <ConsentGate />
       <WelcomeWheel />
       <RecommendationsSync />
+      <AnalyticsTracker />
+      <CookieBanner />
       <ChristmasLayer />
     </>
   );

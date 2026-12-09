@@ -15,6 +15,7 @@ import { useWishlist } from '../wishlist/useWishlist.js';
 import { productQuery } from './productQuery.js';
 import { KitCard } from '../../components/Kits.jsx';
 import { track } from '../recommendations/track.js';
+import { trackViewItem } from '../../lib/analytics.js';
 import { useRecommendations } from '../recommendations/useRecommendations.js';
 import { UpsellRow, useCompleteBox } from '../recommendations/CompleteBox.jsx';
 
@@ -107,6 +108,8 @@ export default function ProductPage() {
 
   useEffect(() => {
     if (raw?.id) track('view', raw.id);
+    if (p) trackViewItem({ id: p.id, name: p.name, price: p.price, category: p.categoryName });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [raw?.id]);
 
   // Relacionados: co-compra + mismo tipo/embajador/zona + gustos del visitante.

@@ -4,6 +4,7 @@ import { whatsappLink } from '../lib/format.js';
 import { HashLink } from './HashLink.jsx';
 import { XMAS } from '../features/xmas/Christmas.jsx';
 import { Icon, Tricolor } from './ui.jsx';
+import { hasExternalAnalytics, openCookieSettings } from '../lib/analytics.js';
 
 // Métodos de pago (logos simplificados, 52×34). El nombre aparece al pasar el cursor.
 const T = { fontFamily: 'Arial, Helvetica, sans-serif', fontWeight: 900, textAnchor: 'middle' };
@@ -74,7 +75,7 @@ export function Footer() {
         </div>
         <div className="foot-bottom">
           <span>© 2026 Mercado Origen · Huila, Colombia{XMAS && <> · <span className="xm-greet">¡Feliz Navidad y próspero 2027!</span></>}</span>
-          <span><Link to="/tratamiento-de-datos">Tratamiento de datos</Link> · <Link to="/tratamiento-de-datos">Privacidad</Link> · <a href="https://www.sic.gov.co" target="_blank" rel="noreferrer">SIC</a></span>
+          <span><Link to="/tratamiento-de-datos">Tratamiento de datos</Link> · <Link to="/tratamiento-de-datos">Privacidad</Link> · {hasExternalAnalytics && <><button type="button" className="foot-linkbtn" onClick={openCookieSettings}>Cookies</button> · </>}<a href="https://www.sic.gov.co" target="_blank" rel="noreferrer">SIC</a></span>
           <span className="foot-credit">Desarrollado por <a href="https://www.automindco.com/" target="_blank" rel="noopener">Automind</a></span>
         </div>
       </div>

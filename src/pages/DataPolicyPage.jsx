@@ -22,6 +22,8 @@ export default function DataPolicyPage() {
           <li>Compartir con cada embajador solo lo necesario para preparar tus productos (nunca tus datos de contacto ni de pago).</li>
           <li>Enviarte novedades y cosechas de temporada, solo si lo autorizaste. Puedes retirarlo cuando quieras desde tu cuenta.</li>
           <li>Recomendarte productos: registramos qué productos ves, guardas o agregas al carrito, ligado a tu cuenta o a un identificador aleatorio de tu navegador (sin nombre ni contacto). Estos registros se borran a los 12 meses. Si tu navegador tiene activada la opción "No rastrear" o Global Privacy Control, no registramos nada.</li>
+          <li>Medir las visitas a la tienda: registramos qué páginas se ven, desde qué sitio o campaña llegas y si usas celular, tableta o computador, ligado al mismo identificador aleatorio de tu navegador (sin cookies, sin nombre, contacto ni dirección IP). Se borran a los 12 meses y no se registran si tu navegador tiene activada la opción "No rastrear" o Global Privacy Control.</li>
+          <li>Cookies de analítica y publicidad (Google Analytics, Meta y Microsoft Clarity): solo si las aceptas en el aviso de cookies. Nos ayudan a entender cómo se usa la tienda y a medir nuestras campañas. Clarity registra de forma anónima los clics y el desplazamiento en la página (los campos de formularios se ocultan) para encontrar partes confusas de la tienda. Puedes cambiar tu elección cuando quieras desde el enlace "Cookies" al pie de la página.</li>
           <li>Cumplir obligaciones legales, contables y tributarias.</li>
         </ul>
 

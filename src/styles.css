@@ -547,6 +547,8 @@ nav.main a:hover { color: var(--verde); background: var(--verde-50); }
 .pay-ico:hover::after, .pay-ico:focus-visible::after, .pay-ico:hover::before, .pay-ico:focus-visible::before { opacity: 1; transform: translate(-50%, 0); }
 .foot-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 24px; padding-top: 22px; box-shadow: inset 0 1px 0 var(--line); font-size: 14px; color: var(--muted); }
 .foot-bottom a { text-decoration: none; }
+.foot-linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.foot-linkbtn:hover { text-decoration: underline; }
 .foot-bottom a:hover { color: var(--verde); }
 .foot-credit { flex-basis: 100%; text-align: center; font-size: 13px; }
 .foot-credit a { font-weight: 700; }

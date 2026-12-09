@@ -12,6 +12,7 @@ import { AddressFields, EMPTY_ADDRESS, validateAddress } from '../account/Addres
 import { useCart } from '../cart/CartProvider.jsx';
 import { cartSignature, clearPending, createOrder, quoteCheckout, readPending, retryPayment, savePending } from './api.js';
 import { openWompi } from './wompi.js';
+import { trackBeginCheckout } from '../../lib/analytics.js';
 
 const DOC_TYPES = [['CC', 'C.C.'], ['CE', 'C.E.'], ['NIT', 'NIT'], ['PP', 'Pasaporte']];
 
@@ -81,6 +82,12 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState({});
   const [general, setGeneral] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // GA4 / Pixel: inicio del pago (una vez por visita a esta página)
+  useEffect(() => {
+    if (lines.length) trackBeginCheckout(lines, lines.reduce((s, l) => s + l.price * l.qty, 0));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lines.length > 0]);
 
   // Datos de la cuenta, una sola vez
   useEffect(() => {

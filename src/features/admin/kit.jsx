@@ -239,21 +239,68 @@ export function DailySalesChart({ series }) {
 }
 
 /** Ranking: barras horizontales con nombre y valor en texto. */
-export function RankBars({ items, value = 'revenue', label = 'name', sub, empty = 'Sin ventas todavía.' }) {
+export function RankBars({ items, value = 'revenue', label = 'name', sub, empty = 'Sin ventas todavía.', fmt = money }) {
   const max = Math.max(1, ...items.map((i) => i[value]));
   if (!items.length || !items.some((i) => i[value] > 0)) return <p className="muted small">{empty}</p>;
   return (
     <ol className="rank">
       {items.map((it) => (
-        <li key={it[label]} title={`${it[label]}: ${money(it[value])}`}>
+        <li key={it[label]} title={`${it[label]}: ${fmt(it[value])}`}>
           <div className="rank-top">
             <span className="rank-name">{it[label]}{sub && <em>{sub(it)}</em>}</span>
-            <b>{money(it[value])}</b>
+            <b>{fmt(it[value])}</b>
           </div>
           <span className="rank-track"><i style={{ width: `${(it[value] / max) * 100}%` }} /></span>
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Visitantes por día (barras) con páginas vistas en el detalle. */
+const NUM = (n) => Number(n || 0).toLocaleString('es-CO');
+export function DailyVisitsChart({ series }) {
+  const [hover, setHover] = useState(null);
+  const max = Math.max(1, ...series.map((d) => d.visitors));
+  const nice = (() => { const p = 10 ** Math.floor(Math.log10(max)); return Math.max(2, Math.ceil(max / p) * p); })();
+  const ticks = [nice, nice / 2, 0];
+  const total = series.reduce((s, d) => s + d.visitors, 0);
+  return (
+    <figure className="chart">
+      <figcaption className="sr-only">Visitantes por día. Suma {NUM(total)}.</figcaption>
+      <div className="chart-plot">
+        <div className="chart-grid" aria-hidden="true">{ticks.map((t) => <span key={t}><em>{NUM(t)}</em></span>)}</div>
+        <div className="chart-bars">
+          {series.map((d, i) => (
+            <button
+              key={d.day}
+              type="button"
+              className="chart-col"
+              onMouseEnter={() => setHover(i)}
+              onMouseLeave={() => setHover(null)}
+              onFocus={() => setHover(i)}
+              onBlur={() => setHover(null)}
+              aria-label={`${DAY(d.day)}: ${d.visitors} visitantes, ${d.views} páginas vistas`}
+            >
+              <i style={{ height: `${(d.visitors / nice) * 100}%` }} className={d.visitors ? '' : 'zero'} />
+            </button>
+          ))}
+          {hover !== null && (
+            <div className="chart-tip" style={{ left: `${((hover + 0.5) / series.length) * 100}%` }} role="status">
+              <b>{NUM(series[hover].visitors)} {series[hover].visitors === 1 ? 'visitante' : 'visitantes'}</b>
+              <span>{DAY(series[hover].day)} · {NUM(series[hover].views)} páginas vistas</span>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="chart-x" aria-hidden="true">
+        {series.map((d, i) => {
+          const last = series.length - 1;
+          const show = i % 7 === 0 ? last - i >= 4 || i === last : i === last;
+          return <span key={d.day}>{show ? DAY(d.day) : ''}</span>;
+        })}
+      </div>
+    </figure>
   );
 }
 

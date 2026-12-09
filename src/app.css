@@ -249,3 +249,10 @@ h2.panel-title { font-size: 24px; }
 .consent-body h2 { font-size: 24px; }
 .consent-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 @media (max-width: 480px) { .consent-actions .btn { flex: 1 1 100%; } }
+
+/* Aviso de cookies (solo si GA4 / Meta Pixel están configurados) */
+.cookie-banner { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 95; width: min(460px, calc(100% - 32px)); display: grid; gap: 12px; padding: 18px 20px; border-radius: 20px; background: #fff; box-shadow: var(--sh-3); font-size: 14.5px; line-height: 1.45; }
+.cookie-banner p { margin: 0; color: var(--ink-2); }
+.cookie-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.cookie-actions .btn { padding: 10px 16px; font-size: 14px; }
+@media (max-width: 480px) { .cookie-actions .btn { flex: 1; } }

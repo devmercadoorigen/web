@@ -378,7 +378,7 @@ a.fc-add { display: grid; place-items: center; text-decoration: none; }
   .foot ul { gap: 0; }
   .foot ul a { display: inline-flex; align-items: center; min-height: 44px; }
   .crumbs a { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; }
-  .foot-legal a, .foot-bottom a { display: inline-flex; align-items: center; min-height: 44px; }
+  .foot-legal a, .foot-bottom a, .foot-linkbtn { display: inline-flex; align-items: center; min-height: 44px; }
 }
 
 .suggest-loading { display: grid; gap: 8px; padding: 10px; }
