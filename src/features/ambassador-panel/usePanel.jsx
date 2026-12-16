@@ -38,7 +38,7 @@ export function useDashboard() {
 
 export const PRODUCT_STATUS = {
   borrador: { label: 'Borrador', tone: 'mute' },
-  pendiente: { label: 'En revisión', tone: 'ocre' },
+  pendiente: { label: 'Publicando', tone: 'ocre' },
   aprobado: { label: 'Publicado', tone: 'verde' },
   rechazado: { label: 'Rechazado', tone: 'err' },
   inactivo: { label: 'Pausado', tone: 'mute' },

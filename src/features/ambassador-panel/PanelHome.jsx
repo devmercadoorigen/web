@@ -51,11 +51,22 @@ export default function PanelHome() {
         </Link>
       )}
 
+      {!(p.aprobado || p.pendiente) && (
+        <Link to="/panel/guia" className="pn-callout">
+          <Icon name="book" size={24} />
+          <div>
+            <b>¿Primera vez en el panel? Mira la guía paso a paso</b>
+            <span>Cómo subir tu primer producto y mandar tu mercancía a la bodega de Hoko.</span>
+          </div>
+          <Icon name="arrow" size={20} stroke={2.4} />
+        </Link>
+      )}
+
       <div className="kpi-grid">
         <Kpi icon="bag" label="Ventas del mes" value={money(d.month_sales)}
           hint={delta === null ? 'Primer mes con ventas' : `${delta >= 0 ? '+' : ''}${delta}% frente al mes anterior`} tone="verde" />
         <Kpi icon="box" label="Unidades vendidas" value={d.month_units} hint={`${d.sales_count} en total`} />
-        <Kpi icon="card" label="Saldo por pagarte" value={money(d.pending_payout)} hint={d.commission_rate == null ? 'Comisión por acordar' : `Ya descontada la comisión (${Number(d.commission_rate)}%)`} to="/panel/pagos" tone="ocre" />
+        <Kpi icon="card" label="Saldo por pagarte" value={money(d.pending_payout)} hint="Ya descontada la comisión" to="/panel/pagos" tone="ocre" />
         <Kpi icon="award" label="Calificación" value={d.rating_count ? `${rating(Number(d.rating_avg))} ★` : '—'} hint={d.rating_count ? `${d.rating_count} reseñas` : 'Aún sin reseñas'} />
       </div>
 
@@ -77,7 +88,6 @@ export default function PanelHome() {
           <h2 className="panel-title">Tus productos</h2>
           <ul className="status-list">
             <li><span className="pill pill-verde">Publicados</span><b>{p.aprobado || 0}</b></li>
-            <li><span className="pill pill-ocre">En revisión</span><b>{p.pendiente || 0}</b></li>
             <li><span className="pill pill-err">Rechazados</span><b>{p.rechazado || 0}</b></li>
             <li><span className="pill pill-mute">Borradores y pausados</span><b>{(p.borrador || 0) + (p.inactivo || 0)}</b></li>
           </ul>

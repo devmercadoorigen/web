@@ -99,6 +99,7 @@ export const router = createBrowserRouter([
           { path: 'bodega/nueva', lazy: page(() => import('../features/ambassador-panel/WarehousePage.jsx'), 'NewInboundPage') },
           { path: 'pagos', lazy: page(() => import('../features/ambassador-panel/PayoutsPage.jsx')) },
           { path: 'perfil', lazy: page(() => import('../features/ambassador-panel/ProfilePage.jsx')) },
+          { path: 'guia', lazy: page(() => import('../features/ambassador-panel/GuidePage.jsx')) },
           { path: '*', element: <NotFound /> },
         ],
       },

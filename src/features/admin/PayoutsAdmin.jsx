@@ -91,7 +91,7 @@ export default function PayoutsAdmin() {
                 const bank = p.ambassador.private?.bank_info || {};
                 return (
                   <tr key={p.id}>
-                    <td data-label="Embajador"><Link className="link" to={`/admin/embajadores/${p.ambassador.id}`}>{p.ambassador.brand_name}</Link><br /><span className="muted small">{p.ambassador.private?.commission_rate != null ? `Comisión ${Number(p.ambassador.private.commission_rate)}%` : 'Comisión por acordar'}</span></td>
+                    <td data-label="Embajador"><Link className="link" to={`/admin/embajadores/${p.ambassador.id}`}>{p.ambassador.brand_name}</Link></td>
                     <td data-label="Periodo">{longDate(p.period_start)} – {longDate(p.period_end)}</td>
                     <td data-label="Ventas" className="num">{money(p.gross)}</td>
                     <td data-label="Comisión" className="num">{p.items_without_commission ? <span className="pill pill-err">{p.items_without_commission} sin comisión</span> : `−${money(p.commission)}`}</td>
@@ -99,7 +99,7 @@ export default function PayoutsAdmin() {
                     <td data-label="Cuenta">{bank.banco ? `${bank.banco} · ${bank.tipo_cuenta || ''} ${bank.numero || ''}` : <span className="muted">Sin datos bancarios</span>}</td>
                     <td data-label="">
                       {p.status === 'pendiente' ? (
-                        <button type="button" className="btn btn-green btn-sm" disabled={p.items_without_commission > 0} title={p.items_without_commission ? 'Primero acuerda la comisión en la ficha del embajador' : undefined}
+                        <button type="button" className="btn btn-green btn-sm" disabled={p.items_without_commission > 0} title={p.items_without_commission ? 'Hay ventas sin comisión calculada' : undefined}
                           onClick={() => { setPaying(p); setFile(null); setNotes(''); }}>Registrar pago</button>
                       ) : (
                         <>{longDate(p.paid_at)}{p.receipt_url && <> · <button type="button" className="link-btn" onClick={() => openReceipt(p.receipt_url)}>Comprobante</button></>}</>
