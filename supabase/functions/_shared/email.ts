@@ -261,7 +261,7 @@ async function welcome(ctx: Ctx, userId: string): Promise<Mail> {
 ${steps([
   'Completa tu perfil: foto o logo, historia y redes sociales.',
   'Sube tus productos con buenas fotos, precio y stock.',
-  'Nuestro equipo los revisa y te avisamos por correo cuando estén publicados.',
+  'Al guardarlos quedan publicados de una vez en la tienda.',
   'Cuando vendas, te llega un correo con lo que debes alistar.',
 ])}
 ${button(`${siteUrl()}/panel`, 'Ir a mi panel')}`,
@@ -329,10 +329,10 @@ async function productReviewed(ctx: Ctx, id: string, payload: { status?: string;
     return {
       subject: `¡${pr.name} ya está en la tienda! · Mercado Origen`,
       html: frame(ctx, {
-        title: 'Producto aprobado', preheader: `${pr.name} ya está visible para los compradores.`,
-        kicker: '✓ Producto aprobado',
+        title: 'Producto publicado', preheader: `${pr.name} ya está visible para los compradores.`,
+        kicker: '✓ Producto publicado',
         heading: '¡Tu producto ya está publicado!',
-        intro: `Hola${brand ? `, ${esc(brand)}` : ''}. Revisamos <b>${esc(pr.name)}</b> y ya está a la venta.`,
+        intro: `Hola${brand ? `, ${esc(brand)}` : ''}. <b>${esc(pr.name)}</b> ya está a la venta.`,
         body: `${facts([['Producto', esc(pr.name)], ['SKU', `<span style="font-family:'Courier New',monospace">${esc(pr.sku)}</span>`]])}
 ${callout('💡 Mantén el stock al día desde tu panel para no perder ventas, y comparte el enlace en tus redes.')}
 ${button(`${siteUrl()}/producto/${pr.slug}`, 'Ver mi producto en la tienda')}`,
@@ -342,12 +342,12 @@ ${button(`${siteUrl()}/producto/${pr.slug}`, 'Ver mi producto en la tienda')}`,
   return {
     subject: `${pr.name} necesita cambios · Mercado Origen`,
     html: frame(ctx, {
-      title: 'Producto con observaciones', preheader: 'Haz los ajustes y vuelve a enviarlo a revisión.',
+      title: 'Producto con observaciones', preheader: 'Haz los ajustes y vuelve a publicarlo.',
       kicker: 'Necesita ajustes', tone: 'orange',
       heading: 'Tu producto necesita algunos ajustes',
-      intro: `Hola${brand ? `, ${esc(brand)}` : ''}. Revisamos <b>${esc(pr.name)}</b> y todavía no lo podemos publicar.`,
+      intro: `Hola${brand ? `, ${esc(brand)}` : ''}. Retiramos <b>${esc(pr.name)}</b> de la tienda porque necesita algunos ajustes.`,
       body: `${payload.reason ? callout(`<b>Qué ajustar:</b> ${esc(payload.reason)}`) : ''}
-${p('Haz los cambios desde tu panel y vuelve a enviarlo a revisión. Lo revisamos lo antes posible.')}
+${p('Haz los cambios desde tu panel y vuelve a publicarlo.')}
 ${button(`${siteUrl()}/panel/productos`, 'Ir a mi panel')}`,
     }),
   };

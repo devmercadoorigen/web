@@ -146,8 +146,6 @@ export function AmbassadorAdmin() {
     setGeneral('');
     if (f.brand_name.trim().length < 2) return setGeneral('Escribe el nombre comercial.');
     if (!f.municipality_id) return setGeneral('Elige el municipio.');
-    const rate = pv.commission_rate === '' ? null : Number(pv.commission_rate);
-    if (rate !== null && (Number.isNaN(rate) || rate < 0 || rate > 100)) return setGeneral('La comisión debe estar entre 0 y 100.');
     setBusy(true);
     try {
       const row = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, typeof v === 'string' ? v.trim() || null : v]));
@@ -163,7 +161,7 @@ export function AmbassadorAdmin() {
       const bank = Object.fromEntries(Object.entries(pv.bank).filter(([, v]) => v.trim()));
       const { error: pe } = await supabase.from('ambassador_private').upsert({
         ambassador_id: ambId, id_type: pv.id_type || null, id_number: pv.id_number.trim() || null, legal_name: pv.legal_name.trim() || null,
-        email: pv.email.trim().toLowerCase() || null, phone: pv.phone.trim() || null, commission_rate: rate, notes: pv.notes.trim() || null, bank_info: bank,
+        email: pv.email.trim().toLowerCase() || null, phone: pv.phone.trim() || null, notes: pv.notes.trim() || null, bank_info: bank,
       }, { onConflict: 'ambassador_id' });
       if (pe) throw pe;
       // Insignias: se reemplazan completas
@@ -277,7 +275,7 @@ export function AmbassadorAdmin() {
         </section>
 
         <section className="panel form" hidden={tab !== 'privado'}>
-          <p className="notice notice-mute"><Icon name="lock" size={18} />Solo los administradores ven estos datos. El embajador ve su comisión y sus datos bancarios, pero no puede cambiarlos.</p>
+          <p className="notice notice-mute"><Icon name="lock" size={18} />Solo los administradores ven estos datos. El embajador ve sus datos bancarios, pero no puede cambiarlos. La comisión sale de la tabla por rangos de precio, igual para todos.</p>
           <div className="form-2">
             <Field id="pv-legal" label="Razón social o nombre legal"><input id="pv-legal" value={pv.legal_name} onChange={setP('legal_name')} /></Field>
             <div className="field-pair">
@@ -286,7 +284,6 @@ export function AmbassadorAdmin() {
             </div>
             <Field id="pv-email" label="Correo"><input id="pv-email" type="email" value={pv.email} onChange={setP('email')} /></Field>
             <Field id="pv-phone" label="Celular"><input id="pv-phone" type="tel" value={pv.phone} onChange={setP('phone')} /></Field>
-            <Field id="pv-rate" label="Comisión de Mercado Origen (%)" hint="Se acuerda con cada embajador. Vacía = por acordar."><input id="pv-rate" inputMode="decimal" value={pv.commission_rate} onChange={setP('commission_rate')} /></Field>
           </div>
           <h2 className="panel-title">Cuenta para pagos</h2>
           <div className="form-2">
@@ -384,10 +381,10 @@ export function ApplicationsPage() {
   };
 
   const approve = async () => {
-    const { app, brand, muni, rate, sendInvite } = approving;
+    const { app, brand, muni, sendInvite } = approving;
     try {
       const { data: ambId, error } = await supabase.rpc('admin_approve_application', {
-        p_application_id: app.id, p_brand_name: brand, p_municipality_id: muni, p_commission: rate === '' ? null : Number(rate),
+        p_application_id: app.id, p_brand_name: brand, p_municipality_id: muni, p_commission: null,
       });
       if (error) throw error;
       if (sendInvite) await adminFn('admin-users', { action: 'invite_ambassador', ambassador_id: ambId, email: app.email, full_name: app.name });
@@ -423,7 +420,7 @@ export function ApplicationsPage() {
               {app.ambassador && <Link className="link" to={`/admin/embajadores/${app.ambassador.id}`}>Ver embajador {app.ambassador.brand_name}</Link>}
               {['nueva', 'en_revision'].includes(app.status) && (
                 <div className="form-actions">
-                  <button type="button" className="btn btn-green btn-sm" onClick={() => setApproving({ app, brand: app.brand_name || app.name, muni: app.municipality_id || '', rate: '', sendInvite: true })}>Aprobar</button>
+                  <button type="button" className="btn btn-green btn-sm" onClick={() => setApproving({ app, brand: app.brand_name || app.name, muni: app.municipality_id || '', sendInvite: true })}>Aprobar</button>
                   {app.status === 'nueva' && <button type="button" className="btn btn-outline btn-sm" onClick={() => setStatus(app, 'en_revision')}>Marcar en revisión</button>}
                   <button type="button" className="link-btn danger" onClick={() => setStatus(app, 'rechazada')}>Rechazar</button>
                 </div>
@@ -444,7 +441,6 @@ export function ApplicationsPage() {
                 {(lk.data?.municipalities || []).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
             </Field>
-            <Field id="ap-rate" label="Comisión (%)" optional hint="Puedes acordarla después."><input id="ap-rate" inputMode="decimal" value={approving.rate} onChange={(e) => setApproving({ ...approving, rate: e.target.value })} /></Field>
           </div>
           <label className="check"><input type="checkbox" checked={approving.sendInvite} onChange={(e) => setApproving({ ...approving, sendInvite: e.target.checked })} /><span>Enviar invitación a {approving.app.email} para que entre a su panel</span></label>
           <div className="form-actions">

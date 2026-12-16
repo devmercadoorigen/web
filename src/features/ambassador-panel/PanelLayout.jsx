@@ -14,6 +14,7 @@ const NAV = [
   ['/panel/bodega', 'Bodega', 'truck'],
   ['/panel/pagos', 'Mis pagos', 'card'],
   ['/panel/perfil', 'Mi perfil', 'user'],
+  ['/panel/guia', 'Guía', 'book'],
 ];
 
 export default function PanelLayout() {
@@ -52,6 +53,7 @@ export default function PanelLayout() {
           <span className="kicker">Panel de embajador</span>
           <b>{a.brand_name}</b>
         </div>
+        <NavLink to="/panel/guia" className="pn-guide-btn" aria-label="Guía del embajador"><Icon name="book" size={18} /><span>Guía</span></NavLink>
         <Link to="/" className="pn-store"><Icon name="bag" size={18} />Ver la tienda</Link>
         <UserMenu />
       </header>

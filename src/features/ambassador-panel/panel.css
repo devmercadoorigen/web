@@ -10,6 +10,12 @@
 .pn-who b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pn-store { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--bg-2); font-weight: 800; font-size: 14.5px; text-decoration: none; color: var(--ink-2); }
 .pn-store:hover { background: var(--verde-50); color: var(--verde); }
+/* Guía siempre a mano: botón fijo en la barra superior, también en el celular. */
+.pn-guide-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--ocre-50); font-weight: 800; font-size: 14.5px; text-decoration: none; color: var(--ink); transition: background 0.25s; }
+.pn-guide-btn:hover { background: #FFEFB8; }
+.pn-guide-btn.active { background: var(--ocre); }
+.pn-guide-btn:focus-visible, .pn-store:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
+.pn-guide-btn + .pn-store { margin-left: 0; }
 .pn-alert { display: flex; align-items: center; gap: 10px; padding: 12px 20px; background: #FDECEA; color: #8C1D18; font-weight: 800; font-size: 15px; }
 
 .pn-body { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 24px; padding: 24px max(clamp(16px, 3vw, 36px), env(safe-area-inset-left, 0px)) 64px; }
@@ -33,7 +39,7 @@
   .pn-store span, .pn-who .kicker { display: none; }
   .pn-head-row { grid-template-columns: 1fr; }
 }
-@media (max-width: 560px) { .pn-store { padding: 0 12px; font-size: 0; gap: 0; } .pn-store svg { width: 20px; height: 20px; } }
+@media (max-width: 560px) { .pn-store { padding: 0 12px; font-size: 0; gap: 0; } .pn-store svg { width: 20px; height: 20px; } .pn-top { gap: 10px; } .pn-guide-btn { padding: 0 12px; gap: 6px; } }
 
 /* KPIs */
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
@@ -98,6 +104,21 @@ a.kpi:hover { transform: translateY(-2px); }
 .field textarea:focus { outline: none; background: #fff; box-shadow: inset 0 0 0 2px var(--verde); }
 .price-preview { display: flex; gap: 10px; align-items: baseline; font-size: 15px; color: var(--muted); }
 .price-preview b { font-size: 22px; color: var(--ink); }
+.commission-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -6px 0; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--naranja); cursor: pointer; transition: background 0.2s var(--ease); }
+.commission-btn:hover, .commission-btn.is-open { background: var(--naranja-50); }
+.commission-btn:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
+.commission { display: grid; gap: 8px; padding: 14px; border-radius: 16px; background: var(--naranja-50); }
+.commission-title { margin: 0; font-weight: 800; font-size: 14px; color: var(--ink); }
+.commission .muted { margin: 0; }
+.commission-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.commission-table th { text-align: left; font-size: 12px; font-weight: 800; color: var(--muted); padding: 4px 8px; }
+.commission-table td { padding: 6px 8px; border-top: 1px solid var(--line); color: var(--ink-2); }
+.commission-table th:last-child, .commission-table td:last-child { text-align: right; }
+.commission-table tr.is-current td { background: var(--white); color: var(--ink); font-weight: 800; }
+.commission-calc { margin: 0; font-size: 14px; color: var(--ink-2); }
+.commission-details summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 800; color: var(--ink); }
+.commission-details summary svg { color: var(--naranja); }
+.commission-details[open] summary { margin-bottom: 10px; }
 .variant-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.7fr) 44px; gap: 10px; align-items: end; padding: 12px; border-radius: 16px; background: var(--bg); }
 .variant-row-nostock { grid-template-columns: minmax(0, 1fr) 44px; }
 .variant-err { grid-column: 1 / -1; }
@@ -203,3 +224,6 @@ a.kpi:hover { transform: translateY(-2px); }
 }
 .dispatch { display: grid; gap: 10px; }
 .dispatch-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* Guía del embajador (iframe con la página estática) */
+.pn-guide { display: block; width: 100%; border: 0; border-radius: var(--r-lg); background: #fff; box-shadow: var(--sh-1); overflow: hidden; }

@@ -27,13 +27,16 @@ export function AuthShell({ kicker, title, lead, children, image = '/img/found/f
 }
 
 /** Campo con etiqueta visible, ayuda y error accesibles. */
-export function Field({ id, label, hint, error, children, optional }) {
+export function Field({ id, label, hint, error, children, optional, aside }) {
+  const labelEl = (
+    <label htmlFor={id}>
+      {label}
+      {optional && <span className="field-opt"> (opcional)</span>}
+    </label>
+  );
   return (
     <div className={`field${error ? ' has-error' : ''}`}>
-      <label htmlFor={id}>
-        {label}
-        {optional && <span className="field-opt"> (opcional)</span>}
-      </label>
+      {aside ? <div className="field-head">{labelEl}{aside}</div> : labelEl}
       {children}
       {error ? (
         <span className="field-error" id={`${id}-err`} role="alert">{error}</span>
