@@ -7,12 +7,12 @@ import { useTitle } from '../../lib/useTitle.js';
 import { usePaymentMode } from '../../lib/paymentMode.js';
 import { Icon } from '../../components/ui.jsx';
 import { useToast } from '../../components/Toast.jsx';
-import { CommissionTable } from './Commission.jsx';
 
 export default function PayoutsPage() {
   useTitle('Mis pagos');
   const { amb } = useOutletContext();
   const { notify } = useToast();
+  const rate = amb.private?.commission_rate;
 
   const mode = usePaymentMode();
   const payouts = useQuery({
@@ -36,7 +36,7 @@ export default function PayoutsPage() {
     enabled: !!open,
     queryFn: async () => {
       const [{ data: rows, error }, { data: items }] = await Promise.all([
-        supabase.from('ambassador_ledger').select('order_item_id, gross, commission_rate, commission, net, created_at').eq('payout_id', open.id).order('created_at', { ascending: false }),
+        supabase.from('ambassador_ledger').select('order_item_id, gross, commission, net, created_at').eq('payout_id', open.id).order('created_at', { ascending: false }),
         supabase.rpc('ambassador_order_items', { p_status: null }),
       ]);
       if (error) throw error;
@@ -60,14 +60,10 @@ export default function PayoutsPage() {
       <header className="pn-head">
         <h1>Mis pagos</h1>
         <p className="muted">
-          Mercado Origen recibe el pago de cada cliente y te transfiere tu parte: el precio de tus productos menos la comisión, que depende del precio de cada producto.
+          Mercado Origen recibe el pago de cada cliente y te transfiere tu parte: el precio de tus productos menos la comisión acordada
+          {rate != null ? ` (${Number(rate)}%)` : ''}.
         </p>
       </header>
-
-      <details className="panel commission-details">
-        <summary><Icon name="alert" size={18} />Ver la tabla de comisiones</summary>
-        <CommissionTable />
-      </details>
 
       <div className="kpi-grid">
         <div className="kpi kpi-ocre">
@@ -83,7 +79,7 @@ export default function PayoutsPage() {
       </div>
 
       {open?.items_without_commission > 0 && (
-        <p className="notice notice-mute"><Icon name="leaf" size={18} />Algunas ventas aún no tienen la comisión calculada. El saldo mostrado es el valor bruto; lo ajustamos antes de pagarte.</p>
+        <p className="notice notice-mute"><Icon name="leaf" size={18} />Aún no hemos acordado tu comisión. El saldo mostrado es el valor bruto; te escribiremos para definirla antes de pagarte.</p>
       )}
 
       {open && (
@@ -99,7 +95,7 @@ export default function PayoutsPage() {
                       <td data-label="Pedido">{r.item?.order_number ?? '—'}<br /><span className="muted small">{dateTime(r.created_at)}</span></td>
                       <td data-label="Producto">{r.item?.name ?? '—'} {r.item && <span className="muted">× {r.item.quantity}</span>}</td>
                       <td data-label="Venta" className="num">{money(r.gross)}</td>
-                      <td data-label="Comisión" className="num">{r.commission == null ? 'Por calcular' : <>−{money(r.commission)}{r.commission_rate != null && <><br /><span className="muted small">{Number(r.commission_rate)}%</span></>}</>}</td>
+                      <td data-label="Comisión" className="num">{r.commission == null ? 'Por acordar' : `−${money(r.commission)}`}</td>
                       <td data-label="Para ti" className="num"><b>{money(r.net ?? r.gross)}</b></td>
                     </tr>
                   ))}

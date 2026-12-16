@@ -9,7 +9,6 @@ import { Icon } from '../../components/ui.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { Field, FormNotice } from '../auth/AuthShell.jsx';
 import { ImageManager } from './ImageManager.jsx';
-import { CommissionButton, CommissionTable } from './Commission.jsx';
 import { newName, pathFromPublicUrl, uploadPublic } from './images.js';
 import { PRODUCT_STATUS, ProductStatus } from './usePanel.jsx';
 
@@ -66,10 +65,10 @@ export function validateProduct(f, images, variants, hasMockup = false) {
 }
 
 const NOTICE = {
-  borrador: ['mute', 'Borrador: solo tú lo ves. Publícalo cuando esté listo.'],
-  pendiente: ['ocre', 'Publicando tu producto…'],
-  aprobado: ['verde', 'Publicado. Los cambios que guardes se ven en la tienda de una vez.'],
-  inactivo: ['mute', 'Pausado: no aparece en la tienda. Al reactivarlo se publica de nuevo con tus cambios.'],
+  borrador: ['mute', 'Borrador: solo tú lo ves. Envíalo a revisión cuando esté listo.'],
+  pendiente: ['ocre', 'En revisión por Mercado Origen. Te avisamos cuando quede publicado.'],
+  aprobado: ['verde', 'Publicado. Si cambias el nombre, el precio, la descripción, la categoría o las fotos, vuelve a revisión antes de mostrarse.'],
+  inactivo: ['mute', 'Pausado: no aparece en la tienda. Si cambias su contenido, al reactivarlo pasará por revisión.'],
 };
 
 /** Ruta del panel del embajador. */
@@ -100,7 +99,6 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
   const [errors, setErrors] = useState({});
   const [general, setGeneral] = useState('');
   const [busy, setBusy] = useState(false);
-  const [showCommission, setShowCommission] = useState(false);
 
   const categories = useQuery({
     queryKey: ['categories-all'],
@@ -177,7 +175,7 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
   };
   const errProps = (k) => ({ 'aria-invalid': !!errors[k] || undefined, 'aria-describedby': errors[k] ? `pe-${k}-err` : undefined });
 
-  /** mode: 'draft' (guardar borrador) | 'submit' (publicar; la base lo aprueba sola) | 'save' (guardar cambios) */
+  /** mode: 'draft' (guardar borrador) | 'submit' (enviar a revisión) | 'save' (guardar cambios) */
   const save = async (mode) => {
     setGeneral('');
     const e = validateProduct(f, images, variants, !!product.data?.mockup);
@@ -258,15 +256,13 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
       qc.invalidateQueries({ queryKey: ['my-product', productId] });
       qc.invalidateQueries({ queryKey: ['amb-dashboard'] });
       qc.invalidateQueries({ queryKey: ['catalog'] });
-      // Sin revisión previa: la base publica al instante lo que el embajador envía (products_zz_auto_approve).
-      const published = !admin && mode === 'submit' && after?.status === 'aprobado';
       notify(
-        published ? 'Listo: tu producto ya está publicado'
+        after?.status === 'pendiente' ? 'Listo: quedó en revisión por Mercado Origen'
         : after?.status === 'borrador' ? 'Borrador guardado'
         : 'Cambios guardados'
       );
-      // Producto nuevo publicado: el siguiente paso es decir cuántas unidades van a Hoko.
-      if (published && isNew && hoko) navigate(`/panel/bodega/nueva?producto=${productId}`);
+      // Producto nuevo en revisión: el siguiente paso es decir cuántas unidades van a Hoko.
+      if (!admin && isNew && hoko && after?.status === 'pendiente') navigate(`/panel/bodega/nueva?producto=${productId}`);
       else navigate(backTo);
     } catch (err) {
       setGeneral(err.message && !err.code ? err.message : friendlyError(err));
@@ -295,7 +291,7 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
       </header>
 
       {status === 'rechazado' ? (
-        <div className="notice notice-error"><Icon name="close" size={18} stroke={2.4} /><div><b>Mercado Origen pidió cambios:</b> {product.data.rejection_reason} <br />Corrige y vuelve a publicarlo.</div></div>
+        <div className="notice notice-error"><Icon name="close" size={18} stroke={2.4} /><div><b>Mercado Origen pidió cambios:</b> {product.data.rejection_reason} <br />Corrige y vuelve a enviarlo a revisión.</div></div>
       ) : notice && !isNew ? (
         <div className={`notice notice-${notice[0] === 'verde' ? 'ok' : 'mute'}`}><Icon name="leaf" size={18} /><div>{notice[1]}</div></div>
       ) : null}
@@ -350,15 +346,9 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
         <aside className="pe-side">
           <section className="panel form">
             <h2 className="panel-title">{manageStock ? 'Precio y stock' : 'Precio'}</h2>
-            <Field
-              id="pe-price"
-              label="Precio de venta (COP)"
-              error={errors.price}
-              aside={<CommissionButton open={showCommission} onToggle={() => setShowCommission((v) => !v)} />}
-            >
+            <Field id="pe-price" label="Precio de venta (COP)" error={errors.price}>
               <input id="pe-price" inputMode="numeric" value={f.price} onChange={set('price')} placeholder="25000" {...errProps('price')} />
             </Field>
-            {showCommission && <CommissionTable price={price} />}
             <Field id="pe-compare_at_price" label="Precio antes" optional hint="Si está en oferta, se muestra tachado." error={errors.compare_at_price}>
               <input id="pe-compare_at_price" inputMode="numeric" value={f.compare_at_price} onChange={set('compare_at_price')} {...errProps('compare_at_price')} />
             </Field>
@@ -378,7 +368,7 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
                 <Icon name="truck" size={18} />
                 <span>
                   Tu inventario se guarda en la bodega de Hoko. {isNew
-                    ? 'Después de publicar el producto te pediremos cuántas unidades mandas.'
+                    ? 'Después de enviar el producto a revisión te pediremos cuántas unidades mandas.'
                     : <>Para sumar unidades <Link to={`/panel/bodega/nueva?producto=${id}`}>crea un envío a Hoko</Link>.</>}
                 </span>
               </p>
@@ -426,12 +416,13 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
             <FormNotice>{general}</FormNotice>
             {!admin && (isNew || ['borrador', 'rechazado'].includes(status)) ? (
               <>
-                <button type="submit" className="btn btn-green btn-block" disabled={busy}>{busy ? 'Guardando…' : status === 'rechazado' ? 'Publicar de nuevo' : 'Publicar'}</button>
+                <button type="submit" className="btn btn-green btn-block" disabled={busy}>{busy ? 'Guardando…' : status === 'rechazado' ? 'Reenviar a revisión' : 'Enviar a revisión'}</button>
                 <button type="button" className="btn btn-outline btn-block" disabled={busy} onClick={() => save('draft')}>Guardar borrador</button>
               </>
             ) : (
               <button type="submit" className="btn btn-green btn-block" disabled={busy}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>
             )}
+            <p className="muted small center">Mercado Origen revisa cada producto antes de publicarlo, normalmente en menos de 48 horas.</p>
           </div>
         </aside>
       </form>

@@ -169,7 +169,7 @@ export default function Dashboard() {
               </Alert>
             )}
             {a.missing_commission.length > 0 && (
-              <Alert icon="card" title={`${a.missing_commission.length} embajadores con ventas sin comisión calculada`} to="/admin/liquidaciones" cta="Ver">
+              <Alert icon="card" title={`${a.missing_commission.length} embajadores con ventas sin comisión acordada`} to="/admin/liquidaciones" cta="Ver">
                 <span>{a.missing_commission.map((m) => m.brand_name).join(' · ')}</span>
               </Alert>
             )}

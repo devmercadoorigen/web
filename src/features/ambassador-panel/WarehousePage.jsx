@@ -249,10 +249,10 @@ export function NewInboundPage() {
               </Field>
             )}
             {!products.isLoading && !eligible.length && (
-              <p className="notice notice-mute"><Icon name="leaf" size={18} />Primero sube y publica tu producto; después podrás mandar unidades a Hoko. <Link to="/panel/productos/nuevo">Subir producto</Link></p>
+              <p className="notice notice-mute"><Icon name="leaf" size={18} />Primero sube tu producto y envíalo a revisión; después podrás mandar unidades a Hoko. <Link to="/panel/productos/nuevo">Subir producto</Link></p>
             )}
             {blocked.length > 0 && (
-              <p className="muted small">No aparecen aquí los borradores ni los rechazados ({blocked.map((p) => p.name).join(', ')}): publícalos primero.</p>
+              <p className="muted small">No aparecen aquí los borradores ni los rechazados ({blocked.map((p) => p.name).join(', ')}): envíalos a revisión primero.</p>
             )}
             {variants.length > 0 && (
               <Field id="ni-variant_id" label="Presentación" hint="Cada presentación es un producto distinto en Hoko: haz una remisión por cada una." error={errors.variant_id}>

@@ -51,7 +51,7 @@ export default function ProductsPage() {
     },
     onSuccess: (status) => {
       refresh();
-      notify(status === 'inactivo' ? 'Producto pausado: ya no aparece en la tienda' : 'Producto publicado de nuevo');
+      notify(status === 'inactivo' ? 'Producto pausado: ya no aparece en la tienda' : status === 'aprobado' ? 'Producto publicado de nuevo' : 'Cambiaste el producto mientras estaba pausado: quedó en revisión');
     },
     onError: (e) => notify(friendlyError(e), 'error'),
   });
