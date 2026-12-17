@@ -31,7 +31,7 @@ export default function GuidePage() {
       <header className="pn-head pn-head-row">
         <div>
           <h1>Guía del embajador</h1>
-          <p className="muted">Cómo subir tus productos, mandar mercancía a Hoko con su hoja impresa y entender tu panel.</p>
+          <p className="muted">Cómo subir tus productos, mandar mercancía a la bodega con su hoja impresa y entender tu panel.</p>
         </div>
         <div className="form-actions">
           <a href="/guia-embajador.pdf" download="Guia-embajador-Mercado-Origen.pdf" className="btn btn-green"><Icon name="box" size={18} />Descargar PDF</a>

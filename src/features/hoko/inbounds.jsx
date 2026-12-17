@@ -1,4 +1,4 @@
-// Remisiones a la bodega de Hoko: lo que comparten el panel del embajador y el admin.
+// Remisiones a la bodega: lo que comparten el panel del embajador y el admin.
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { supabase } from '../../lib/supabase.js';
@@ -6,10 +6,10 @@ import { dateTime } from '../../lib/format.js';
 import { Icon } from '../../components/ui.jsx';
 
 export const INBOUND_STATUS = {
-  por_enviar: { label: 'Por enviar', tone: 'mute', help: 'Imprime la hoja, pégala en la caja y envíala a la bodega de Hoko.' },
-  en_revision: { label: 'En revisión de Hoko', tone: 'ocre', help: 'Hoko está recibiendo y contando la mercancía. El stock aparece en la tienda cuando la registren.' },
-  recibido: { label: 'Recibido', tone: 'verde', help: 'Hoko registró las unidades: ya están a la venta.' },
-  con_novedad: { label: 'Con novedad', tone: 'err', help: 'Hoko reportó algo con este envío. Revisa la alerta.' },
+  por_enviar: { label: 'Por enviar', tone: 'mute', help: 'Imprime la hoja, pégala en la caja y envíala a la bodega.' },
+  en_revision: { label: 'En revisión de la bodega', tone: 'ocre', help: 'La bodega está recibiendo y contando la mercancía. El stock aparece en la tienda cuando la registren.' },
+  recibido: { label: 'Recibido', tone: 'verde', help: 'La bodega registró las unidades: ya están a la venta.' },
+  con_novedad: { label: 'Con novedad', tone: 'err', help: 'La bodega reportó algo con este envío. Revisa la alerta.' },
   cancelado: { label: 'Cancelado', tone: 'mute', help: '' },
 };
 
@@ -49,7 +49,7 @@ export function useInbounds({ ambassadorId, status, enabled = true } = {}) {
   });
 }
 
-/** Alertas de Hoko sin resolver (para el contador del menú). */
+/** Alertas de la bodega sin resolver (para el contador del menú). */
 export function useOpenAlerts(enabled = true) {
   return useQuery({
     queryKey: ['hoko-open-alerts'],
@@ -69,7 +69,7 @@ export async function hokoInventory(body) {
   if (error) {
     let payload = null;
     try { payload = await error.context.json(); } catch { /* sin cuerpo */ }
-    const err = new Error(payload?.error || 'No pudimos conectar con Hoko. Inténtalo de nuevo.');
+    const err = new Error(payload?.error || 'No pudimos conectar con la bodega. Inténtalo de nuevo.');
     err.fields = payload?.fields;
     throw err;
   }
@@ -93,7 +93,7 @@ export function InboundCard({ r, actions, showAmbassador = false, alertActions }
           <span className="prod-meta">
             {showAmbassador && <span>{r.ambassador?.brand_name}</span>}
             <span className="sku">{p.sku}</span>
-            <span>ID Hoko {p.hoko_product_id}</span>
+            <span>ID bodega {p.hoko_product_id}</span>
             <span>Creada {dateTime(r.created_at)}</span>
           </span>
         </div>
@@ -102,7 +102,7 @@ export function InboundCard({ r, actions, showAmbassador = false, alertActions }
 
       <dl className="inb-nums">
         <div><dt>Enviadas</dt><dd>{r.quantity}</dd></div>
-        <div><dt>Registradas por Hoko</dt><dd className={r.received_qty && r.received_qty !== r.quantity ? 'warn' : ''}>{r.received_qty}</dd></div>
+        <div><dt>Registradas por la bodega</dt><dd className={r.received_qty && r.received_qty !== r.quantity ? 'warn' : ''}>{r.received_qty}</dd></div>
         <div><dt>Cajas</dt><dd>{r.boxes}</dd></div>
         {r.sent_at && <div><dt>Enviada</dt><dd className="sm">{dateTime(r.sent_at)}{r.tracking ? ` · ${r.tracking}` : ''}</dd></div>}
         {r.received_at && <div><dt>Recibida</dt><dd className="sm">{dateTime(r.received_at)}</dd></div>}
@@ -114,7 +114,7 @@ export function InboundCard({ r, actions, showAmbassador = false, alertActions }
         <div key={a.id} className="notice notice-error" role="status">
           <Icon name="shield" size={18} />
           <div>
-            <b>{a.source === 'sistema' ? 'Alerta automática' : 'Novedad de Hoko'} · {ALERT_KINDS[a.kind]}:</b> {a.message}
+            <b>{a.source === 'sistema' ? 'Alerta automática' : 'Novedad de la bodega'} · {ALERT_KINDS[a.kind]}:</b> {a.message}
             <span className="inb-when">{dateTime(a.created_at)}</span>
             {alertActions?.(a)}
           </div>
@@ -132,7 +132,7 @@ export function InboundCard({ r, actions, showAmbassador = false, alertActions }
       )}
 
       <div className="inb-actions">
-        <Link to={`/remision/${r.id}`} target="_blank" className="btn btn-outline btn-sm"><Icon name="box" size={16} />Ver hoja para Hoko</Link>
+        <Link to={`/remision/${r.id}`} target="_blank" className="btn btn-outline btn-sm"><Icon name="box" size={16} />Ver hoja para la bodega</Link>
         {actions}
       </div>
     </li>

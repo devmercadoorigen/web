@@ -1,9 +1,9 @@
-// Despacho de pedidos desde la bodega de Hoko.
+// Despacho de pedidos desde la bodega.
 //   POST /functions/v1/hoko-orders  { action: 'process' }
-//       Procesa la cola hoko_orders: crea la orden en Hoko, pide la guía y sigue su estado.
+//       Procesa la cola hoko_orders: crea la orden en la bodega, pide la guía y sigue su estado.
 //       La llama pg_cron cada minuto (Authorization: Bearer <EMAIL_CRON_SECRET>) o un admin.
 //   POST /functions/v1/hoko-orders?key=<HOKO_WEBHOOK_SECRET>
-//       Webhook de Hoko «Reportar actualización de la guía». Se configura en Hoko:
+//       Webhook de la bodega «Reportar actualización de la guía». Se configura en la bodega:
 //       Configuraciones > Tienda > Webhooks > Crear Webhook.
 import { admin, cors, fail, json, sessionUser } from '../_shared/http.ts';
 import {
@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return fail(req, 'Método no permitido', 405);
   const sb = admin();
 
-  // ---- Webhook de Hoko
+  // ---- Webhook de la bodega
   const key = new URL(req.url).searchParams.get('key');
   if (key !== null) {
     const secret = Deno.env.get('HOKO_WEBHOOK_SECRET');
@@ -90,7 +90,7 @@ async function failed(sb: SupabaseClient, row: Row, msg: string) {
     cancel_requested: giveUp ? false : row.cancel_requested,
   }).eq('id', row.id);
   if (giveUp) {
-    await sb.from('orders').update({ needs_review: true, review_reason: `Despacho Hoko: ${msg}`.slice(0, 300) }).eq('id', row.order_id);
+    await sb.from('orders').update({ needs_review: true, review_reason: `Despacho desde la bodega: ${msg}`.slice(0, 300) }).eq('id', row.order_id);
   }
 }
 
@@ -122,17 +122,17 @@ async function step(sb: SupabaseClient, row: Row): Promise<string> {
   }
   if (d?.delivery_state === '5') {
     await sb.from('hoko_orders').update({ status: 'cancelada' }).eq('id', row.id);
-    await sb.from('orders').update({ needs_review: true, review_reason: 'Despacho Hoko: la orden aparece cancelada en Hoko.' }).eq('id', row.order_id);
-    return 'cancelada en Hoko';
+    await sb.from('orders').update({ needs_review: true, review_reason: 'Despacho desde la bodega: la orden aparece cancelada en la bodega.' }).eq('id', row.order_id);
+    return 'cancelada en la bodega';
   }
   // La guía se genera en cola: se vuelve a mirar en 2 minutos (máx. ~30 min).
   const waits = (row.attempts ?? 0) + 1;
-  if (waits >= 15) throw new HokoError('Hoko no generó la guía. Revisa el saldo de la wallet de Hoko y la orden en su panel.');
+  if (waits >= 15) throw new HokoError('La bodega no generó la guía. Revisa el saldo de la wallet de la bodega y la orden en su panel.');
   await sb.from('hoko_orders').update({ attempts: waits, next_attempt_at: minutes(2) }).eq('id', row.id);
   return 'esperando guía';
 }
 
-/** Arma y crea la orden en Hoko con los stock_id reales del pedido. */
+/** Arma y crea la orden en la bodega con los stock_id reales del pedido. */
 async function create(sb: SupabaseClient, row: Row): Promise<Row> {
   const [{ data: order }, { data: lines }, { data: set }] = await Promise.all([
     sb.from('orders').select('id, order_number, email, customer_name, customer_phone, customer_document, shipping_address, status, environment').eq('id', row.order_id).single(),
@@ -145,7 +145,7 @@ async function create(sb: SupabaseClient, row: Row): Promise<Row> {
     await sb.from('hoko_orders').update({ status: 'cancelada' }).eq('id', row.id);
     return { status: 'cancelada' };
   }
-  if (!lines?.length) throw new Error('El pedido no tiene productos para despachar desde Hoko.');
+  if (!lines?.length) throw new Error('El pedido no tiene productos para despachar desde la bodega.');
 
   // stock_id de cada línea
   const { data: items } = await sb.from('hoko_items').select('id, product_id, variant_id, hoko_product_id, hoko_stock_id')
@@ -154,11 +154,11 @@ async function create(sb: SupabaseClient, row: Row): Promise<Row> {
   let grams = 0, volume = 0, declared = 0;
   for (const l of lines) {
     const it = (items ?? []).find((i) => i.product_id === l.product_id && (i.variant_id ?? null) === (l.variant_id ?? null));
-    if (!it) throw new Error(`«${l.name}» aún no existe en Hoko: el embajador debe crear su envío a la bodega.`);
+    if (!it) throw new Error(`«${l.name}» aún no existe en la bodega: el embajador debe crear su envío a la bodega.`);
     let stockId = it.hoko_stock_id as number | null;
     if (!stockId) {
       stockId = firstStockId(await productDetail(sb, it.hoko_product_id));
-      if (!stockId) throw new Error(`«${l.name}» no tiene stock en la bodega de Hoko.`);
+      if (!stockId) throw new Error(`«${l.name}» no tiene stock en la bodega.`);
       await sb.from('hoko_items').update({ hoko_stock_id: stockId }).eq('id', it.id);
     }
     const key = String(stockId);
@@ -172,12 +172,12 @@ async function create(sb: SupabaseClient, row: Row): Promise<Row> {
 
   const addr = (order.shipping_address ?? {}) as Record<string, string>;
   const { data: cityId } = await sb.rpc('hoko_find_city', { p_city: addr.city ?? '', p_department: addr.department ?? '' });
-  if (!cityId) throw new Error(`No encontramos «${addr.city}, ${addr.department}» entre las ciudades de Hoko.`);
+  if (!cityId) throw new Error(`No encontramos «${addr.city}, ${addr.department}» entre las ciudades de la bodega.`);
 
   const box = boxFor({ weight_g: grams, volume_cm3: volume, declared_value: declared }, set?.box_weight_g ?? 300);
   const options = await quotation(sb, { stockIds: Object.keys(stocks).join(','), cityTo: cityId as number, payment: 1, declaredValue: Math.max(10000, declared), ...box });
   const best = pickCourier(options);
-  if (!best) throw new Error('Ninguna transportadora de Hoko llega a esa ciudad desde la bodega.');
+  if (!best) throw new Error('Ninguna transportadora llega a esa ciudad desde la bodega.');
 
   const phone = digits(addr.phone || order.customer_phone).slice(-10);
   const customer = {
@@ -205,7 +205,7 @@ async function create(sb: SupabaseClient, row: Row): Promise<Row> {
   return patch;
 }
 
-/** Aviso de Hoko: se confirma consultando la orden (la fuente de verdad) y se aplica. */
+/** Aviso de la bodega: se confirma consultando la orden (la fuente de verdad) y se aplica. */
 async function onWebhook(sb: SupabaseClient, body: Record<string, unknown>) {
   const hokoOrderId = Number(body.order_id);
   if (!Number.isFinite(hokoOrderId)) return;
@@ -232,7 +232,7 @@ async function onWebhook(sb: SupabaseClient, body: Record<string, unknown>) {
 }
 
 /**
- * Firma de los avisos de Hoko (confirmada por Hoko, dic. 2026):
+ * Firma de los avisos de la bodega (confirmada por la bodega, dic. 2026):
  *   X-Hoko-Signature: sha256=<hex>, X-Hoko-Timestamp: segundos Unix, X-Hoko-Event-Id.
  *   HMAC-SHA256 con la firma secreta sobre "{timestamp}.{cuerpo crudo}".
  * Se compara en tiempo constante y se rechazan avisos con más de 5 minutos de diferencia.

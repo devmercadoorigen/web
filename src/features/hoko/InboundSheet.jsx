@@ -1,4 +1,4 @@
-// Hoja de remisión para Hoko: va dentro/encima de la caja. Página aparte, lista para imprimir.
+// Hoja de remisión para la bodega: va dentro/encima de la caja. Página aparte, lista para imprimir.
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -69,7 +69,7 @@ export default function InboundSheet() {
         <header className="rem-head">
           <img src="/brand/logo-horizontal.svg" alt="Mercado Origen" width="190" height="48" />
           <div className="rem-title">
-            <span>Remisión de ingreso a bodega Hoko</span>
+            <span>Remisión de ingreso a bodega</span>
             <b className="rem-code">{r.code}</b>
             <span>{longDate(r.created_at)}</span>
           </div>
@@ -87,21 +87,21 @@ export default function InboundSheet() {
             {price && <div><dt>Valor de la mercancía</dt><dd>{money(price * r.quantity)} <span className="rem-muted">({r.quantity} × {money(price)}, precio de venta)</span></dd></div>}
             <div><dt>Estado</dt><dd>{INBOUND_STATUS[r.status]?.label ?? r.status}</dd></div>
             {r.sent_at && <div><dt>Enviado</dt><dd>{dateTime(r.sent_at)}{r.tracking ? ` · ${r.tracking}` : ''}</dd></div>}
-            {r.received_qty > 0 && <div><dt>Registrado por Hoko</dt><dd>{r.received_qty} de {r.quantity} unidades{r.received_at ? ` · ${dateTime(r.received_at)}` : ''}</dd></div>}
+            {r.received_qty > 0 && <div><dt>Registrado por la bodega</dt><dd>{r.received_qty} de {r.quantity} unidades{r.received_at ? ` · ${dateTime(r.received_at)}` : ''}</dd></div>}
             {r.notes && <div><dt>Notas</dt><dd>{r.notes}</dd></div>}
           </dl>
         </section>
 
-        <section className="rem-key" aria-label="Datos para registrar en Hoko">
-          <div><span>ID producto Hoko</span><b>{p.hoko_product_id}</b></div>
-          <div><span>Referencia Hoko</span><b>{p.hoko_reference}</b></div>
+        <section className="rem-key" aria-label="Datos para registrar en la bodega">
+          <div><span>ID producto en bodega</span><b>{p.hoko_product_id}</b></div>
+          <div><span>Referencia en bodega</span><b>{p.hoko_reference}</b></div>
           <div><span>Unidades enviadas</span><b>{r.quantity}</b></div>
           <div><span>Cajas</span><b>{r.boxes}</b></div>
         </section>
 
         <table className="rem-table">
           <thead>
-            <tr><th>Producto</th><th>SKU Mercado Origen</th><th>ID stock Hoko</th><th>Cantidad</th></tr>
+            <tr><th>Producto</th><th>SKU Mercado Origen</th><th>ID stock en bodega</th><th>Cantidad</th></tr>
           </thead>
           <tbody>
             <tr>
@@ -124,7 +124,7 @@ export default function InboundSheet() {
           </section>
           <section>
             <h2>Destino</h2>
-            <p><b>{c?.name || 'Bodega Hoko'}</b></p>
+            <p><b>{c?.name || 'Bodega'}</b></p>
             {c?.address && <p>{c.address}</p>}
             {c?.city && <p>{c.city}</p>}
             <p>Tienda: Mercado Origen</p>
@@ -133,7 +133,7 @@ export default function InboundSheet() {
 
 
         <section className="rem-hoko">
-          <h2>Para Hoko</h2>
+          <h2>Para la bodega</h2>
           <ol>
             <li>Registrar un <b>Ingreso</b> (no un Conteo) en el producto <b>ID {p.hoko_product_id}</b>{p.variant ? <> · variante <b>{p.variant}</b></> : null} (stock <b>{p.hoko_stock_id ?? '—'}</b>, referencia <b>{p.hoko_reference}</b>) de la tienda Mercado Origen, con motivo <b>«Otro»</b> y la nota <b>{r.code}</b>.</li>
             <li>Si el producto no corresponde, llega dañado o la cantidad no es <b>{r.quantity}</b>, reportarlo a Mercado Origen citando <b>{r.code}</b>{contact.whatsapp ? ` · WhatsApp ${contact.whatsapp}` : ''}{contact.email ? ` · ${contact.email}` : ''}.</li>
@@ -145,7 +145,7 @@ export default function InboundSheet() {
           </div>
         </section>
 
-        <p className="rem-foot">Estado en Mercado Origen: {INBOUND_STATUS[r.status]?.label}. El stock se publica en la tienda cuando Hoko registra la mercancía.</p>
+        <p className="rem-foot">Estado en Mercado Origen: {INBOUND_STATUS[r.status]?.label}. El stock se publica en la tienda cuando la bodega registra la mercancía.</p>
       </article>
 
       <article className="rem rem-labels" aria-label="Rótulos para las cajas">
@@ -153,10 +153,10 @@ export default function InboundSheet() {
         <div className="labels">
           {boxes.map((n) => (
             <div key={n} className="label">
-              <span className="label-top">Mercado Origen → Bodega Hoko</span>
+              <span className="label-top">Mercado Origen → Bodega</span>
               <b className="label-code">{r.code}</b>
               <span className="label-prod">{productName}</span>
-              <span>ID Hoko <b>{p.hoko_product_id}</b> · Ref. <b>{p.hoko_reference}</b></span>
+              <span>ID bodega <b>{p.hoko_product_id}</b> · Ref. <b>{p.hoko_reference}</b></span>
               <span>Total remisión: <b>{r.quantity} und.</b></span>
               <b className="label-box">Caja {n} de {r.boxes}</b>
             </div>

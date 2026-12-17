@@ -1,4 +1,4 @@
-// Admin · Bodega Hoko: todas las remisiones, novedades que reporta Hoko y sincronización.
+// Admin · Bodega: todas las remisiones, novedades que reporta la bodega y sincronización.
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -62,8 +62,8 @@ function InboundsAdmin() {
     <div className="pn-stack">
       <header className="pn-head pn-head-row">
         <div>
-          <h1>Bodega Hoko</h1>
-          <p className="muted">Remisiones de los embajadores a la bodega de Hoko. El stock se suma solo cuando Hoko lo registra (sincronización cada 20 minutos). Cuando Hoko reporte algo (producto equivocado, cantidad distinta, daños), regístralo aquí como novedad: el embajador la ve en su panel.</p>
+          <h1>Bodega</h1>
+          <p className="muted">Remisiones de los embajadores a la bodega. El stock se suma solo cuando la bodega lo registra (sincronización cada 20 minutos). Cuando la bodega reporte algo (producto equivocado, cantidad distinta, daños), regístralo aquí como novedad: el embajador la ve en su panel.</p>
         </div>
         <SyncButton className="btn btn-green" />
       </header>
@@ -71,7 +71,7 @@ function InboundsAdmin() {
       <div className="pn-toolbar">
         <label className="pn-search">
           <Icon name="search" size={18} />
-          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Código, producto, embajador o ID Hoko" aria-label="Buscar remisión" />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Código, producto, embajador o ID bodega" aria-label="Buscar remisión" />
         </label>
         <div className="chips" role="tablist" aria-label="Filtrar por estado">
           {FILTERS.map(([v, l]) => (
@@ -104,7 +104,7 @@ function InboundsAdmin() {
                 <>
                   {r.status !== 'cancelado' && (
                     <button type="button" className="btn btn-outline btn-sm" onClick={() => setAlertFor(alertFor === r.id ? null : r.id)}>
-                      <Icon name="shield" size={16} />Registrar novedad de Hoko
+                      <Icon name="shield" size={16} />Registrar novedad de la bodega
                     </button>
                   )}
                   {!['recibido', 'cancelado'].includes(r.status) && r.received_qty === 0 && (
@@ -113,7 +113,7 @@ function InboundsAdmin() {
                   {alertFor === r.id && (
                     <form className="inb-alert-form form" onSubmit={(e) => {
                       e.preventDefault();
-                      if (alertF.message.trim().length < 3) return notify('Escribe qué reportó Hoko.', 'error');
+                      if (alertF.message.trim().length < 3) return notify('Escribe qué reportó la bodega.', 'error');
                       addAlert.mutate({ id: r.id, ...alertF });
                     }}>
                       <Field id={`al-kind-${r.id}`} label="Tipo de novedad">
@@ -121,7 +121,7 @@ function InboundsAdmin() {
                           {Object.entries(ALERT_KINDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                         </select>
                       </Field>
-                      <Field id={`al-msg-${r.id}`} label="Qué reportó Hoko" hint="El embajador verá este texto tal cual.">
+                      <Field id={`al-msg-${r.id}`} label="Qué reportó la bodega" hint="El embajador verá este texto tal cual.">
                         <textarea id={`al-msg-${r.id}`} rows={3} maxLength={1000} value={alertF.message} onChange={(e) => setAlertF((s) => ({ ...s, message: e.target.value }))}
                           placeholder="Ej.: llegaron 22 unidades, no 24; 2 frascos con la tapa rota." />
                       </Field>
@@ -142,7 +142,7 @@ function InboundsAdmin() {
 }
 
 export default function HokoAdmin() {
-  useTitle('Bodega Hoko');
+  useTitle('Bodega');
   const [tab, setTab] = useState('remisiones');
   return (
     <div className="pn-stack">
@@ -173,8 +173,8 @@ function DispatchesAdmin() {
   return (
     <div className="pn-stack">
       <header className="pn-head">
-        <h1>Despachos desde Hoko</h1>
-        <p className="muted">Cuando se paga un pedido con productos en la bodega de Hoko, se crea la orden en Hoko (pago crédito: el flete sale de la wallet de Hoko) y se pide la guía. El estado del pedido avanza solo con las actualizaciones de la guía. Si algo falla (ciudad no encontrada, sin saldo, sin stock), aparece aquí y en el pedido.</p>
+        <h1>Despachos desde la bodega</h1>
+        <p className="muted">Cuando se paga un pedido con productos en la bodega, se crea la orden en la bodega (pago crédito: el flete sale de la wallet de la bodega) y se pide la guía. El estado del pedido avanza solo con las actualizaciones de la guía. Si algo falla (ciudad no encontrada, sin saldo, sin stock), aparece aquí y en el pedido.</p>
       </header>
       <label className="check"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /><span>Solo los que están en curso</span></label>
       {q.isLoading ? <div className="skeleton" style={{ height: 160 }} /> : q.isError ? <p className="notice notice-error">{friendlyError(q.error)}</p> : !q.data.length ? (

@@ -64,7 +64,7 @@ export default function ProductsPage() {
       <header className="pn-head pn-head-row">
         <div>
           <h1>Mis productos</h1>
-          <p className="muted">Tus productos se publican al guardarlos y se crean solos en la bodega de Hoko. Se ven agotados hasta que Hoko reciba tu mercancía.</p>
+          <p className="muted">Tus productos se publican al guardarlos y se crean solos en la bodega. Se ven agotados hasta que la bodega reciba tu mercancía.</p>
         </div>
         <Link to="/panel/productos/nuevo" className="btn btn-green"><Icon name="bag" size={18} />Subir producto</Link>
       </header>
@@ -110,17 +110,17 @@ export default function ProductsPage() {
                 </div>
                 <div className="prod-nums">
                   <b>{money(p.price)}</b>
-                  <span className={p.stock <= 3 ? 'low' : ''}>{p.stock} {p.inventory_source === 'hoko' ? 'en bodega Hoko' : 'en stock'}</span>
+                  <span className={p.stock <= 3 ? 'low' : ''}>{p.stock} {p.inventory_source === 'hoko' ? 'en bodega' : 'en stock'}</span>
                   {(() => {
                     const pend = (p.inbounds || []).filter((r) => ['por_enviar', 'en_revision', 'con_novedad'].includes(r.status)).reduce((s, r) => s + Math.max(0, r.quantity - r.received_qty), 0);
-                    return pend > 0 ? <Link to="/panel/bodega" className="prod-inb">+{pend} por recibir en Hoko</Link> : null;
+                    return pend > 0 ? <Link to="/panel/bodega" className="prod-inb">+{pend} por recibir en la bodega</Link> : null;
                   })()}
                 </div>
                 <ProductStatus status={p.status} />
                 <div className="prod-actions">
                   <Link to={`/panel/productos/${p.id}`} className="link-btn">{p.status === 'rechazado' ? 'Corregir' : 'Editar'}</Link>
                   <a href={`/producto/${p.slug}`} target="_blank" rel="noreferrer" className="link-btn">{p.status === 'aprobado' ? 'Ver en la tienda' : 'Vista previa'}</a>
-                  {p.inventory_source === 'hoko' && ['pendiente', 'aprobado', 'inactivo'].includes(p.status) && <Link to={`/panel/bodega/nueva?producto=${p.id}`} className="link-btn">Enviar a Hoko</Link>}
+                  {p.inventory_source === 'hoko' && ['pendiente', 'aprobado', 'inactivo'].includes(p.status) && <Link to={`/panel/bodega/nueva?producto=${p.id}`} className="link-btn">Enviar a la bodega</Link>}
                   {p.status === 'aprobado' && <button type="button" className="link-btn" disabled={pause.isPending} onClick={() => pause.mutate({ id: p.id, paused: true })}>Deshabilitar</button>}
                   {p.status === 'inactivo' && <button type="button" className="link-btn" disabled={pause.isPending} onClick={() => pause.mutate({ id: p.id, paused: false })}>Habilitar</button>}
                 </div>

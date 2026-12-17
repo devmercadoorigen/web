@@ -105,7 +105,7 @@ export const router = createBrowserRouter([
       },
     ],
   },
-  // Hoja de remisión para Hoko (embajador dueño o admin; la RLS decide qué ve). Sin layout: se imprime.
+  // Hoja de remisión para la bodega (embajador dueño o admin; la RLS decide qué ve). Sin layout: se imprime.
   {
     path: '/remision/:id',
     HydrateFallback: PageLoader,

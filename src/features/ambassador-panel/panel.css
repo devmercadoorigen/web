@@ -187,7 +187,7 @@ a.kpi:hover { transform: translateY(-2px); }
 .crop-zoom { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 14px; }
 .crop-zoom input { flex: 1; accent-color: var(--verde); }
 
-/* ---- Bodega Hoko (remisiones) ---- */
+/* ---- Bodega (remisiones) ---- */
 .pn-count-err { background: #B3261E; color: #fff; }
 .pn-callout-err { background: #FDECEA; color: #8C1D18; box-shadow: 0 14px 30px -18px rgba(179, 38, 30, 0.7); }
 .prod-inb { font-size: 12.5px; font-weight: 800; color: #8A6400; text-decoration: none; }

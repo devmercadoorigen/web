@@ -331,11 +331,11 @@ function SiteTexts() {
   );
 }
 
-/* ------------------------------------------------------------ Hoko (transportadora) */
+/* ------------------------------------------------------------ Bodega (transportadora) */
 async function hokoAction(body) {
   const { data, error } = await supabase.functions.invoke('shipping-quote', { body });
   if (error) {
-    let msg = 'No pudimos conectar con Hoko.';
+    let msg = 'No pudimos conectar con la bodega.';
     try { msg = (await error.context.json())?.error || msg; } catch { /* sin cuerpo */ }
     throw new Error(msg);
   }
@@ -355,23 +355,22 @@ function HokoSettings({ ship, setShip }) {
 
   return (
     <>
-      <h2 className="panel-title">Transportadora Hoko</h2>
+      <h2 className="panel-title">Transportadora de la bodega</h2>
       <p className="muted small">
-        Con Hoko el envío se cotiza en vivo hacia la ciudad del cliente (pago a crédito, el flete lo paga la tienda) y se cobra la
-        transportadora más barata. Si Hoko no responde se usan las tarifas de arriba. El usuario y la contraseña van como secretos
-        (HOKO_EMAIL y HOKO_PASSWORD).
+        Con la bodega el envío se cotiza en vivo hacia la ciudad del cliente (pago a crédito, el flete lo paga la tienda) y se cobra la
+        transportadora más barata. Si la bodega no responde se usan las tarifas de arriba. El usuario y la contraseña van como secretos del servidor.
       </p>
       <div className="form-2">
         <Field id="s-prov" label="Cálculo del envío">
           <select id="s-prov" value={ship.provider} onChange={set('provider')}>
             <option value="tarifas">Tarifas propias</option>
-            <option value="hoko">Cotizar con Hoko</option>
+            <option value="hoko">Cotizar con la bodega</option>
           </select>
         </Field>
-        <Field id="s-stock" label="ID del stock en Hoko" hint="El stock de tu bodega del Huila con el que se cotiza (ej. un producto “Caja Mercado Origen”).">
+        <Field id="s-stock" label="ID del stock en la bodega" hint="El stock de tu bodega del Huila con el que se cotiza (ej. un producto “Caja Mercado Origen”).">
           <input id="s-stock" inputMode="numeric" value={ship.hoko_stock_id} onChange={set('hoko_stock_id')} />
         </Field>
-        <Field id="s-extra" label="Valor extra por envío (COP)" hint="Se suma al flete de Hoko: empaque, manejo. El total se redondea a la centena.">
+        <Field id="s-extra" label="Valor extra por envío (COP)" hint="Se suma al flete de la bodega: empaque, manejo. El total se redondea a la centena.">
           <input id="s-extra" inputMode="numeric" value={ship.hoko_extra} onChange={set('hoko_extra')} />
         </Field>
         <Field id="s-box" label="Peso de la caja (g)" hint="Caja y relleno, se suma al peso de los productos.">
@@ -383,8 +382,8 @@ function HokoSettings({ ship, setShip }) {
       </div>
       <div className="form-actions">
         <button type="button" className="btn btn-outline btn-sm" disabled={!!busy}
-          onClick={() => run('sync', { action: 'sync_cities' }, (d) => notify(`${d.count} ciudades de Hoko sincronizadas`))}>
-          {busy === 'sync' ? 'Sincronizando…' : 'Sincronizar ciudades de Hoko'}
+          onClick={() => run('sync', { action: 'sync_cities' }, (d) => notify(`${d.count} ciudades de la bodega sincronizadas`))}>
+          {busy === 'sync' ? 'Sincronizando…' : 'Sincronizar ciudades de la bodega'}
         </button>
       </div>
       <p className="muted small">Cotización de prueba (guarda primero el ID del stock):</p>
@@ -398,7 +397,7 @@ function HokoSettings({ ship, setShip }) {
       </div>
       {result && (
         <div className="table-wrap">
-          <p className="muted small">Ciudad Hoko #{result.city_id} · caja {result.box.length}×{result.box.width}×{result.box.height} cm · {result.box.weight} kg · declarado {money(result.declared_value)}</p>
+          <p className="muted small">Ciudad bodega #{result.city_id} · caja {result.box.length}×{result.box.width}×{result.box.height} cm · {result.box.weight} kg · declarado {money(result.declared_value)}</p>
           {result.options.length === 0 ? <p className="muted small">Ninguna transportadora disponible para ese destino.</p> : (
             <table className="table">
               <thead><tr><th>Transportadora</th><th className="num">Flete</th><th className="num">Cliente paga</th><th>Días</th></tr></thead>

@@ -20,7 +20,7 @@ export function useRefreshWarehouse() {
   };
 }
 
-/** Botón "Actualizar desde Hoko": trae el stock que Hoko ya registró. */
+/** Botón "Actualizar desde la bodega": trae el stock que la bodega ya registró. */
 export function SyncButton({ className = 'btn btn-outline' }) {
   const { notify } = useToast();
   const refresh = useRefreshWarehouse();
@@ -29,14 +29,14 @@ export function SyncButton({ className = 'btn btn-outline' }) {
     onSuccess: (r) => {
       refresh();
       if (r?.skipped) notify(`Ya se actualizó hace un momento (${dateTime(r.synced_at)}).`);
-      else if (r?.received) notify(`Hoko registró ${r.received} ${r.received === 1 ? 'unidad nueva' : 'unidades nuevas'}.`);
-      else notify('Al día: Hoko no ha registrado unidades nuevas.');
+      else if (r?.received) notify(`La bodega registró ${r.received} ${r.received === 1 ? 'unidad nueva' : 'unidades nuevas'}.`);
+      else notify('Al día: la bodega no ha registrado unidades nuevas.');
     },
     onError: (e) => notify(e.message, 'error'),
   });
   return (
     <button type="button" className={className} disabled={m.isPending} onClick={() => m.mutate()}>
-      <Icon name="refresh" size={18} />{m.isPending ? 'Consultando a Hoko…' : 'Actualizar desde Hoko'}
+      <Icon name="refresh" size={18} />{m.isPending ? 'Consultando a la bodega…' : 'Actualizar desde la bodega'}
     </button>
   );
 }
@@ -56,7 +56,7 @@ export default function WarehousePage() {
       const { error } = await supabase.rpc('hoko_inbound_mark_sent', { p_id: id, p_tracking: t || null });
       if (error) throw error;
     },
-    onSuccess: () => { refresh(); setSending(null); setTracking(''); notify('Listo: la remisión quedó en revisión de Hoko'); },
+    onSuccess: () => { refresh(); setSending(null); setTracking(''); notify('Listo: la remisión quedó en revisión de la bodega'); },
     onError: (e) => notify(friendlyError(e), 'error'),
   });
   const cancel = useMutation({
@@ -76,19 +76,19 @@ export default function WarehousePage() {
       <header className="pn-head pn-head-row">
         <div>
           <h1>Bodega</h1>
-          <p className="muted">Tus productos se guardan y despachan desde la bodega de Hoko. Cada envío lleva una hoja (remisión) para que Hoko sepa qué producto es y cuántas unidades mandaste. El stock aparece en la tienda solo cuando Hoko lo registra.</p>
+          <p className="muted">Tus productos se guardan y despachan desde la bodega. Cada envío lleva una hoja (remisión) para que la bodega sepa qué producto es y cuántas unidades mandaste. El stock aparece en la tienda solo cuando la bodega lo registra.</p>
         </div>
         <div className="form-actions">
           <SyncButton />
-          <Link to="/panel/bodega/nueva" className="btn btn-green"><Icon name="truck" size={18} />Nuevo envío a Hoko</Link>
+          <Link to="/panel/bodega/nueva" className="btn btn-green"><Icon name="truck" size={18} />Nuevo envío a la bodega</Link>
         </div>
       </header>
 
       <ol className="inb-steps" aria-label="Cómo funciona">
         <li><b>1.</b> Crea el envío: eliges el producto y cuántas unidades mandas.</li>
         <li><b>2.</b> Imprime la hoja, pégala en la caja y envíala a la bodega.</li>
-        <li><b>3.</b> Marca «Ya lo envié». Queda <i>en revisión de Hoko</i>.</li>
-        <li><b>4.</b> Hoko cuenta y registra: las unidades quedan a la venta.</li>
+        <li><b>3.</b> Marca «Ya lo envié». Queda <i>en revisión de la bodega</i>.</li>
+        <li><b>4.</b> La bodega cuenta y registra: las unidades quedan a la venta.</li>
       </ol>
 
       <div className="chips" role="tablist" aria-label="Filtrar por estado">
@@ -106,7 +106,7 @@ export default function WarehousePage() {
       ) : !q.data?.length ? (
         <div className="empty">
           <Icon name="truck" size={40} stroke={1.6} />
-          <b>Aún no has enviado productos a Hoko</b>
+          <b>Aún no has enviado productos a la bodega</b>
           <p>Crea tu primer envío: te damos la hoja para pegar en la caja.</p>
           <Link className="btn btn-green" to="/panel/bodega/nueva">Crear mi primer envío</Link>
         </div>
@@ -140,9 +140,9 @@ export default function WarehousePage() {
 // ---------------------------------------------------------------------------
 const toNum = (v) => (v === '' ? NaN : Number(String(v).replace(',', '.')));
 
-/** Nuevo envío a Hoko: producto, cantidad, cajas y medidas de una unidad. */
+/** Nuevo envío a la bodega: producto, cantidad, cajas y medidas de una unidad. */
 export function NewInboundPage() {
-  useTitle('Nuevo envío a Hoko');
+  useTitle('Nuevo envío a la bodega');
   const { amb } = useOutletContext();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -232,8 +232,8 @@ export function NewInboundPage() {
     <div className="pn-stack">
       <Link to="/panel/bodega" className="back-link"><Icon name="arrow" size={16} stroke={2.4} /> Bodega</Link>
       <header className="pn-head">
-        <h1>Nuevo envío a Hoko</h1>
-        <p className="muted">Cuéntanos qué vas a mandar a la bodega. Al guardar te damos la hoja (remisión) con el ID del producto en Hoko y la cantidad: imprímela y pégala en la caja.</p>
+        <h1>Nuevo envío a la bodega</h1>
+        <p className="muted">Cuéntanos qué vas a mandar a la bodega. Al guardar te damos la hoja (remisión) con el ID del producto en la bodega y la cantidad: imprímela y pégala en la caja.</p>
       </header>
 
       <form className="pe-grid" noValidate onSubmit={submit}>
@@ -249,13 +249,13 @@ export function NewInboundPage() {
               </Field>
             )}
             {!products.isLoading && !eligible.length && (
-              <p className="notice notice-mute"><Icon name="leaf" size={18} />Primero sube y publica tu producto; después podrás mandar unidades a Hoko. <Link to="/panel/productos/nuevo">Subir producto</Link></p>
+              <p className="notice notice-mute"><Icon name="leaf" size={18} />Primero sube y publica tu producto; después podrás mandar unidades a la bodega. <Link to="/panel/productos/nuevo">Subir producto</Link></p>
             )}
             {blocked.length > 0 && (
               <p className="muted small">No aparecen aquí los borradores ni los rechazados ({blocked.map((p) => p.name).join(', ')}): publícalos primero.</p>
             )}
             {variants.length > 0 && (
-              <Field id="ni-variant_id" label="Presentación" hint="Cada presentación es un producto distinto en Hoko: haz una remisión por cada una." error={errors.variant_id}>
+              <Field id="ni-variant_id" label="Presentación" hint="Cada presentación es un producto distinto en la bodega: haz una remisión por cada una." error={errors.variant_id}>
                 <select id="ni-variant_id" value={f.variant_id} onChange={set('variant_id')} {...errProps('variant_id')}>
                   <option value="">Elige…</option>
                   {variants.map((v) => <option key={v.id} value={v.id}>{v.name} · {v.sku}</option>)}
@@ -270,7 +270,7 @@ export function NewInboundPage() {
                 <input id="ni-boxes" inputMode="numeric" value={f.boxes} onChange={set('boxes')} {...errProps('boxes')} />
               </Field>
             </div>
-            <Field id="ni-notes" label="Notas para Hoko" optional hint="Ej.: frágil, mantener en lugar fresco, fecha de vencimiento.">
+            <Field id="ni-notes" label="Notas para la bodega" optional hint="Ej.: frágil, mantener en lugar fresco, fecha de vencimiento.">
               <textarea id="ni-notes" rows={3} maxLength={500} value={f.notes} onChange={set('notes')} />
             </Field>
           </section>
@@ -279,7 +279,7 @@ export function NewInboundPage() {
         <aside className="pe-side">
           <section className="panel form">
             <h2 className="panel-title">Una unidad empacada</h2>
-            <p className="muted small">Hoko las usa para guardar el producto y cotizar los envíos a los clientes.</p>
+            <p className="muted small">La bodega las usa para guardar el producto y cotizar los envíos a los clientes.</p>
             <div className="form-2">
               <Field id="ni-length_cm" label="Largo (cm)" error={errors.length_cm}><input id="ni-length_cm" inputMode="decimal" value={f.length_cm} onChange={set('length_cm')} {...errProps('length_cm')} /></Field>
               <Field id="ni-width_cm" label="Ancho (cm)" error={errors.width_cm}><input id="ni-width_cm" inputMode="decimal" value={f.width_cm} onChange={set('width_cm')} {...errProps('width_cm')} /></Field>
@@ -289,8 +289,8 @@ export function NewInboundPage() {
           </section>
           <div className="pe-actions">
             <FormNotice>{general}</FormNotice>
-            <button type="submit" className="btn btn-green btn-block" disabled={busy || !eligible.length}>{busy ? 'Creando en Hoko…' : 'Crear remisión e imprimir hoja'}</button>
-            <p className="muted small center">El stock no aparece en la tienda hasta que Hoko reciba y registre la mercancía.</p>
+            <button type="submit" className="btn btn-green btn-block" disabled={busy || !eligible.length}>{busy ? 'Creando en la bodega…' : 'Crear remisión e imprimir hoja'}</button>
+            <p className="muted small center">El stock no aparece en la tienda hasta que la bodega reciba y registre la mercancía.</p>
           </div>
         </aside>
       </form>

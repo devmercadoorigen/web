@@ -1,4 +1,4 @@
-// Despachos desde la bodega de Hoko (admin): estado de la orden y la guía en Hoko.
+// Despachos desde la bodega (admin): estado de la orden y la guía en la bodega.
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase.js';
@@ -7,7 +7,7 @@ import { dateTime, money } from '../../lib/format.js';
 import { useToast } from '../../components/Toast.jsx';
 
 export const DISPATCH_STATUS = {
-  pendiente: ['Por crear en Hoko', 'ocre'],
+  pendiente: ['Por crear en la bodega', 'ocre'],
   creada: ['Orden creada', 'ocre'],
   guia_solicitada: ['Generando guía', 'ocre'],
   con_guia: ['Con guía', 'cielo'],
@@ -47,24 +47,24 @@ export function DispatchBox({ d }) {
 
   return (
     <div className="dispatch">
-      <div className="dispatch-head"><DispatchStatus status={d.status} />{d.hoko_order_id && <span className="sku">Orden Hoko #{d.hoko_order_id}</span>}</div>
+      <div className="dispatch-head"><DispatchStatus status={d.status} />{d.hoko_order_id && <span className="sku">Orden en bodega #{d.hoko_order_id}</span>}</div>
       <dl className="kv">
         {d.courier_name && (<><dt>Transportadora</dt><dd>{d.courier_name}</dd></>)}
-        {d.freight != null && (<><dt>Flete (wallet Hoko)</dt><dd>{money(d.freight)}</dd></>)}
+        {d.freight != null && (<><dt>Flete (wallet de la bodega)</dt><dd>{money(d.freight)}</dd></>)}
         {d.guide_number && (<><dt>Guía</dt><dd>{d.guide_number}</dd></>)}
         {d.guide_state != null && (<><dt>Estado de la guía</dt><dd>{d.guide_state_name || GUIDE_STATE[d.guide_state] || `Estado ${d.guide_state}`}</dd></>)}
         <dt>Actualizado</dt><dd>{dateTime(d.updated_at)}</dd>
       </dl>
       {d.last_error && <p className="notice notice-error small">{d.last_error}</p>}
-      {d.status === 'prueba' && <p className="muted small">Se pagó en modo prueba de Wompi, así que no se mandó a Hoko. Puedes mandarlo para probar la integración: Hoko creará una orden real y cobrará el flete.</p>}
+      {d.status === 'prueba' && <p className="muted small">Se pagó en modo prueba de Wompi, así que no se mandó a la bodega. Puedes mandarlo para probar la integración: la bodega creará una orden real y cobrará el flete.</p>}
       <div className="form-actions">
         {['error', 'pendiente', 'creada', 'guia_solicitada', 'con_guia'].includes(d.status) && (
           <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => run('admin_hoko_order_retry', 'Se reintentará en el próximo minuto')}>Reintentar ahora</button>
         )}
         {d.status === 'prueba' && (
           <button type="button" className="btn btn-outline btn-sm" disabled={busy}
-            onClick={() => window.confirm('¿Mandar este pedido de prueba a Hoko? Se crea una orden real y se genera la guía (cobra el flete).') && run('admin_hoko_order_send_test', 'Se enviará a Hoko en el próximo minuto')}>
-            Mandar a Hoko igual
+            onClick={() => window.confirm('¿Mandar este pedido de prueba a la bodega? Se crea una orden real y se genera la guía (cobra el flete).') && run('admin_hoko_order_send_test', 'Se enviará a la bodega en el próximo minuto')}>
+            Mandar a la bodega igual
           </button>
         )}
       </div>

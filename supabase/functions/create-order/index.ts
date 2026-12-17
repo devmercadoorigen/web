@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
   } else {
     // El usuario sale del JWT verificado, nunca del cuerpo de la solicitud.
     const { action: _a, user_id: _u, ...raw } = body;
-    // Envío: misma cotización (Hoko o tarifa) que vio el cliente en el resumen; queda en shipping_quote_id.
+    // Envío: misma cotización (la bodega o tarifa) que vio el cliente en el resumen; queda en shipping_quote_id.
     let payload: Record<string, unknown> = raw;
     try {
       payload = (await withShipping(sb, raw, user?.id ?? null)).payload;

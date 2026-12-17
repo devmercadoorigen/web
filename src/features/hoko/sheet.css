@@ -1,4 +1,4 @@
-/* Hoja de remisión para Hoko (pantalla + impresión carta/A4).
+/* Hoja de remisión para la bodega (pantalla + impresión carta/A4).
    Prefijo .rem: la tienda ya usa .sheet para el panel de filtros (lo ocultaba). */
 html.rem-page body { background: #EDEBE4; }
 .rem-wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; display: grid; gap: 20px; color: #111; }

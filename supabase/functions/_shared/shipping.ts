@@ -1,14 +1,14 @@
 // Costo del envío para el checkout.
 // checkout_build calcula el pedido (incluido el peso y volumen del paquete). Si el envío
-// se cobra con Hoko y no hay cotización válida, aquí se cotiza (o se reutiliza una de la
+// se cobra con la bodega y no hay cotización válida, aquí se cotiza (o se reutiliza una de la
 // caché), se guarda en shipping_quotes y se recalcula el pedido con shipping_quote_id.
 // La usan shipping-quote (resumen del checkout) y create-order (crear el pedido), así
 // el valor que ve el cliente y el que se cobra salen de la misma cotización.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { HokoError, hokoConfigured, quotation, syncCities, type HokoQuotation } from './hoko.ts';
 
-const HOKO_TTL_MIN = 6 * 60;   // una cotización de Hoko sirve 6 horas
-const FALLBACK_TTL_MIN = 10;   // la tarifa propia (Hoko caído) se reintenta a los 10 minutos
+const HOKO_TTL_MIN = 6 * 60;   // una cotización de la bodega sirve 6 horas
+const FALLBACK_TTL_MIN = 10;   // la tarifa propia (bodega caída) se reintenta a los 10 minutos
 const PAYMENT_CREDIT = 1;      // el cliente ya pagó en Wompi: nada que recaudar al entregar
 
 type Pkg = { weight_g: number; volume_cm3: number; declared_value: number };
@@ -16,7 +16,7 @@ type Quote = Record<string, any> & { shipping_pending?: boolean; package?: Pkg; 
 
 const roundUp = (v: number, step = 100) => Math.ceil(v / step) * step;
 
-/** Caja para Hoko: peso en kg (redondeado hacia arriba, mínimo 1) y un cubo con el volumen + 20 % de holgura. */
+/** Caja para la bodega: peso en kg (redondeado hacia arriba, mínimo 1) y un cubo con el volumen + 20 % de holgura. */
 export function boxFor(pkg: Pkg, boxWeightG: number) {
   const weight = Math.max(1, Math.ceil((pkg.weight_g + boxWeightG) / 1000));
   const side = Math.max(10, Math.ceil(Math.cbrt(Math.max(pkg.volume_cm3, 1) * 1.2)));
@@ -41,7 +41,7 @@ async function ensureQuote(sb: SupabaseClient, city: string, department: string,
   const addressKey = keyR.data as string;
   let cityId = (cityR.data as number | null) ?? null;
 
-  // Primera vez: aún no se han copiado las ciudades de Hoko.
+  // Primera vez: aún no se han copiado las ciudades de la bodega.
   if (cityId === null && hokoConfigured()) {
     const { count } = await sb.from('hoko_cities').select('id', { count: 'exact', head: true });
     if (!count) {
@@ -98,7 +98,7 @@ async function ensureQuote(sb: SupabaseClient, city: string, department: string,
     return { id: null, message: `No encontramos «${city}» en ${department}. Elige la ciudad de la lista o revisa cómo está escrita.` };
   }
 
-  // Hoko no responde o no está configurado: tarifa propia (por ciudad, departamento o general).
+  // la bodega no responde o no está configurado: tarifa propia (por ciudad, departamento o general).
   const { data: rate } = await sb.rpc('shipping_fallback_rate', { p_city: city, p_department: department });
   if (rate === null || rate === undefined) {
     return { id: null, message: 'No pudimos calcular el envío en este momento. Inténtalo de nuevo en unos minutos.' };

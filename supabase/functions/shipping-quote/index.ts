@@ -1,7 +1,7 @@
 // POST /functions/v1/shipping-quote
 //   { action: 'quote', items, coupon_code, email, address: {city, department} }
-//       Resumen del checkout (como la RPC checkout_quote) con el envío cotizado en Hoko.
-//   { action: 'sync_cities' }                        (solo admin) copia las ciudades de Hoko
+//       Resumen del checkout (como la RPC checkout_quote) con el envío cotizado en la bodega.
+//   { action: 'sync_cities' }                        (solo admin) copia las ciudades de la bodega
 //   { action: 'test', city, department, weight_g? }   (solo admin) cotización de prueba con todas las transportadoras
 import { admin, cors, fail, json, sessionUser } from '../_shared/http.ts';
 import { hokoConfigured, quotation, syncCities } from '../_shared/hoko.ts';
@@ -51,10 +51,10 @@ Deno.serve(async (req) => {
 
     if (action === 'test') {
       const { data: set } = await sb.from('shipping_settings').select('hoko_stock_id, box_weight_g, hoko_extra').maybeSingle();
-      if (!set?.hoko_stock_id) return fail(req, 'Primero guarda el ID del stock de Hoko.');
+      if (!set?.hoko_stock_id) return fail(req, 'Primero guarda el ID del stock de la bodega.');
       const city = String(body.city ?? ''), department = String(body.department ?? '');
       const { data: cityId } = await sb.rpc('hoko_find_city', { p_city: city, p_department: department });
-      if (!cityId) return fail(req, `No encontramos «${city}» en ${department || 'Colombia'} entre las ciudades de Hoko. ¿Ya las sincronizaste?`);
+      if (!cityId) return fail(req, `No encontramos «${city}» en ${department || 'Colombia'} entre las ciudades de la bodega. ¿Ya las sincronizaste?`);
       const weight_g = Math.max(1, Number(body.weight_g) || 1000);
       const box = boxFor({ weight_g, volume_cm3: weight_g * 2, declared_value: 0 }, set.box_weight_g ?? 300);
       const declared = Math.max(10000, Number(body.declared_value) || 100000);
@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     }
   } catch (e) {
     console.error(`shipping-quote ${action}`, e);
-    return fail(req, `Hoko respondió con un error: ${(e as Error).message}`, 502);
+    return fail(req, `La bodega respondió con un error: ${(e as Error).message}`, 502);
   }
 
   return fail(req, 'Acción desconocida.');

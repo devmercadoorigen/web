@@ -33,7 +33,7 @@ export function validateAddress(a) {
 export function AddressFields({ value: a, onChange, errors = {}, withLabel = true }) {
   const set = (k) => (e) => onChange({ ...a, [k]: e.target.value });
   const err = (k) => ({ 'aria-invalid': !!errors[k] || undefined, 'aria-describedby': errors[k] ? `ad-${k}-err` : undefined });
-  // Ciudades de Hoko del departamento: así la ciudad se escribe como la conoce la transportadora.
+  // Ciudades de la bodega del departamento: así la ciudad se escribe como la conoce la transportadora.
   const cities = useQuery({ queryKey: ['hoko-cities', a.department], enabled: !!a.department, staleTime: 3_600_000, queryFn: () => cityOptions(a.department) });
   return (
     <>

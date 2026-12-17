@@ -70,7 +70,7 @@ export default function PanelLayout() {
             <NavLink key={to} to={to} end={end}>
               <Icon name={icon} size={20} />
               <span>{label}</span>
-              {to === '/panel/bodega' && hokoAlerts.data > 0 && <em className="pn-count pn-count-err" aria-label={`${hokoAlerts.data} alertas de Hoko`}>{hokoAlerts.data}</em>}
+              {to === '/panel/bodega' && hokoAlerts.data > 0 && <em className="pn-count pn-count-err" aria-label={`${hokoAlerts.data} alertas de la bodega`}>{hokoAlerts.data}</em>}
             </NavLink>
           ))}
         </nav>

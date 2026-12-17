@@ -3,7 +3,7 @@ import { getSessionId } from '../recommendations/track.js';
 
 /**
  * Resumen calculado en el servidor (precios, kits, stock, cupón y envío).
- * Pasa por la Edge Function shipping-quote, que cotiza el envío con Hoko;
+ * Pasa por la Edge Function shipping-quote, que cotiza el envío con la bodega;
  * si la función no responde, cae a la RPC (envío con las tarifas propias).
  */
 export async function quoteCheckout(payload) {
@@ -17,7 +17,7 @@ export async function quoteCheckout(payload) {
   return rpc.data;
 }
 
-/** Ciudades de Hoko de un departamento (sugerencias del campo Ciudad). */
+/** Ciudades de la bodega de un departamento (sugerencias del campo Ciudad). */
 export async function cityOptions(department) {
   if (!department) return [];
   const { data, error } = await supabase.rpc('hoko_city_options', { p_department: department });

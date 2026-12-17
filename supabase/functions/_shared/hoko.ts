@@ -1,10 +1,10 @@
-// Cliente de la API de Hoko (transportadora). Docs: https://hoko.com.co/api-documentation
+// Cliente de la API de la bodega (transportadora). Docs: https://hoko.com.co/api-documentation
 // (OpenAPI en https://hoko.com.co/api-docs/openapi.yaml).
 //   · POST /login                   -> token Bearer (se guarda en hoko_session y se reutiliza)
 //   · GET  /member/get-cities       -> ciudades (id = city_to)
 //   · GET  /member/get-states       -> departamentos
 //   · POST /member/stock/quotation  -> transportadoras disponibles con su flete
-// Todas las peticiones van en multipart/form-data, como pide Hoko.
+// Todas las peticiones van en multipart/form-data, como pide la bodega.
 // Secretos: HOKO_EMAIL, HOKO_PASSWORD y opcional HOKO_API_URL (por defecto Colombia).
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
@@ -40,7 +40,7 @@ async function login(sb: SupabaseClient): Promise<string> {
   form.set('password', password);
   const res = await fetch(`${BASE}/login`, { method: 'POST', body: form, headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok || !body?.token) throw new HokoError(`Hoko login: ${body?.message ?? res.status}`, res.status);
+  if (!res.ok || !body?.token) throw new HokoError(`Bodega (login): ${body?.message ?? res.status}`, res.status);
   const exp = tokenExp(body.token);
   memToken = { token: body.token, exp };
   const { error } = await sb.from('hoko_session').upsert({ id: true, token: body.token, expires_at: new Date(exp).toISOString(), updated_at: new Date().toISOString() });
@@ -70,7 +70,7 @@ export async function hoko<T = unknown>(sb: SupabaseClient, method: 'GET' | 'POS
     if (fields instanceof FormData) {
       body = fields;   // archivos (imágenes): fetch arma el multipart
     } else if (fields && asJson) {
-      // JSON conserva los números (Hoko rechaza un stock "0" enviado como texto de formulario).
+      // JSON conserva los números (la bodega rechaza un stock "0" enviado como texto de formulario).
       body = JSON.stringify(Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined && v !== null)));
       headers['Content-Type'] = 'application/json';
     } else if (fields) {
@@ -87,11 +87,11 @@ export async function hoko<T = unknown>(sb: SupabaseClient, method: 'GET' | 'POS
     let data: any;
     try { data = JSON.parse(text); } catch { data = text; }
     if (!res.ok || data?.status === 'error') {
-      throw new HokoError(`Hoko ${path}: ${data?.message ?? data?.msg ?? res.status}`, res.status, data?.code);
+      throw new HokoError(`Bodega ${path}: ${data?.message ?? data?.msg ?? res.status}`, res.status, data?.code);
     }
     return data as T;
   }
-  throw new HokoError('Hoko: sesión rechazada.', 401);
+  throw new HokoError('La bodega: sesión rechazada.', 401);
 }
 
 export type HokoQuotation = { courier_id: number; courier_name: string; freight: number; days: string; payment: number };
@@ -114,7 +114,7 @@ export async function quotation(sb: SupabaseClient, q: {
   return (data?.quotations ?? []).filter((x) => Number.isFinite(Number(x.freight)));
 }
 
-/** Copia las ciudades de Hoko en hoko_cities. Devuelve cuántas quedaron. */
+/** Copia las ciudades de la bodega en hoko_cities. Devuelve cuántas quedaron. */
 export async function syncCities(sb: SupabaseClient): Promise<number> {
   const [cities, states] = await Promise.all([
     hoko<{ id: number; name: string; department_id: number }[]>(sb, 'GET', '/member/get-cities'),
@@ -133,7 +133,7 @@ export async function syncCities(sb: SupabaseClient): Promise<number> {
 
 
 // ---------------------------------------------------------------------------
-// Productos propios en la bodega de Hoko
+// Productos propios en la bodega
 //   · POST   /member/product/create                  -> product_id (simple, o con variant_options)
 //   · GET    /member/product/update?...               -> reemplaza la ficha completa (todos los campos)
 //   · GET    /member/product/detail?id=               -> ficha, variantes y stocks
@@ -146,7 +146,7 @@ export async function syncCities(sb: SupabaseClient): Promise<number> {
 //   · GET/POST/DELETE /member/product/{id}/images     -> galería (archivo, campo "image"; no URLs)
 //   · POST   /member/inventory/movements              -> Ingreso / Salida / Conteo
 //   · GET    /member/cellar/list                      -> bodegas de la tienda
-// Notas confirmadas con Hoko (dic. 2026): peso en kg (admite decimales), medidas en cm; "tax" no
+// Notas confirmadas con la bodega (dic. 2026): peso en kg (admite decimales), medidas en cm; "tax" no
 // existe (no se envía); update rechaza parámetros en 0 o vacíos; un producto simple se crea con
 // al menos 1 unidad y se deja en 0 con un Conteo; con variantes cada stock arranca en 0.
 // ---------------------------------------------------------------------------
@@ -170,7 +170,7 @@ export type ProductData = {
   length: number; width: number; height: number; weight: number; price: number;
 };
 
-/** Peso en kg con hasta 3 decimales (Hoko lo admite) y nunca 0. */
+/** Peso en kg con hasta 3 decimales (la bodega lo admite) y nunca 0. */
 export const kg = (grams: number) => Math.max(0.01, Math.round(grams) / 1000);
 
 const productFields = (p: ProductData) => ({
@@ -211,15 +211,15 @@ export async function inventoryMovement(sb: SupabaseClient, m: {
 export const zeroStocks = (sb: SupabaseClient, cellarId: number, stockIds: number[]) =>
   stockIds.length ? inventoryMovement(sb, { cellarId, mode: 'count', reason: 'count', lines: stockIds.map((stock_id) => ({ stock_id, quantity: 0 })) }) : Promise.resolve([]);
 
-/** Producto simple: se crea con 1 unidad (Hoko no acepta 0) y se deja en 0 con un Conteo. */
+/** Producto simple: se crea con 1 unidad (la bodega no acepta 0) y se deja en 0 con un Conteo. */
 export async function createSimpleProduct(sb: SupabaseClient, p: ProductData): Promise<{ id: number; stockId: number; cellarId: number }> {
   const data = await hoko<{ product_id?: number; id?: number }>(sb, 'POST', '/member/product/create', { ...productFields(p), stock: 1 }, true);
   const id = Number(data?.product_id ?? data?.id);
-  if (!Number.isFinite(id) || id <= 0) throw new HokoError('Hoko no devolvió el ID del producto creado.');
+  if (!Number.isFinite(id) || id <= 0) throw new HokoError('La bodega no devolvió el ID del producto creado.');
   const d = await productDetail(sb, id);
   const st = (d.stock ?? [])[0];
   const stockId = Number(st?.id ?? st?.stock_id), cellarId = Number(st?.cellar_id);
-  if (!stockId || !cellarId) throw new HokoError(`Hoko creó el producto #${id} sin stock en bodega.`);
+  if (!stockId || !cellarId) throw new HokoError(`La bodega creó el producto #${id} sin stock en bodega.`);
   await zeroStocks(sb, cellarId, [stockId]);
   return { id, stockId, cellarId };
 }
@@ -240,7 +240,7 @@ export async function createProductWithVariants(sb: SupabaseClient, p: ProductDa
     stocks: variants.map((v) => ({ label: v.name, amount: 0, sku: v.sku.slice(0, 60) })),
   }, true);
   const id = Number(data?.product_id ?? data?.id);
-  if (!Number.isFinite(id) || id <= 0) throw new HokoError('Hoko no devolvió el ID del producto creado.');
+  if (!Number.isFinite(id) || id <= 0) throw new HokoError('La bodega no devolvió el ID del producto creado.');
   return { id, detail: await productDetail(sb, id) };
 }
 
@@ -270,7 +270,7 @@ export async function listImages(sb: SupabaseClient, id: number): Promise<HokoIm
 }
 export const deleteImage = (sb: SupabaseClient, id: number, mediaId: number) => hoko(sb, 'DELETE', `/member/product/${id}/images/${mediaId}`);
 
-/** Sube una imagen descargándola de su URL pública (Hoko solo acepta archivos). */
+/** Sube una imagen descargándola de su URL pública (la bodega solo acepta archivos). */
 export async function uploadImageFromUrl(sb: SupabaseClient, id: number, url: string) {
   const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`No se pudo descargar la foto (${res.status}): ${url}`);
@@ -282,7 +282,7 @@ export async function uploadImageFromUrl(sb: SupabaseClient, id: number, url: st
   return hoko<{ image?: HokoImage }>(sb, 'POST', `/member/product/${id}/images`, form);
 }
 
-/** Borra el producto en Hoko. Si tiene unidades (HAS_UNITS) se dejan en 0 antes, solo si quien llama lo permite. */
+/** Borra el producto en la bodega. Si tiene unidades (HAS_UNITS) se dejan en 0 antes, solo si quien llama lo permite. */
 export async function deleteProduct(sb: SupabaseClient, id: number, opts: { zeroUnits?: boolean } = {}): Promise<'borrado' | 'no existía'> {
   const del = () => hoko(sb, 'DELETE', `/member/product/delete?product_id=${encodeURIComponent(String(id))}`);
   try {
@@ -307,7 +307,7 @@ export async function deleteProduct(sb: SupabaseClient, id: number, opts: { zero
 }
 
 // ---------------------------------------------------------------------------
-// Órdenes (despacho desde la bodega de Hoko)
+// Órdenes (despacho desde la bodega)
 //   · POST /member/order/create                -> order_id
 //   · POST /member/order/generate-guide/{id}   -> solicitud encolada (asíncrona)
 //   · GET  /member/order/{id}                  -> orden con su guía (máx. 60/min)
@@ -338,7 +338,7 @@ export async function createOrder(sb: SupabaseClient, o: {
     external_id: o.externalId.slice(0, 24),
   });
   const id = Number(data?.order_id);
-  if (!Number.isFinite(id) || id <= 0) throw new HokoError('Hoko no devolvió el ID de la orden.');
+  if (!Number.isFinite(id) || id <= 0) throw new HokoError('La bodega no devolvió el ID de la orden.');
   return id;
 }
 
@@ -358,7 +358,7 @@ export const cancelOrder = (sb: SupabaseClient, orderId: number) =>
 // ---------------------------------------------------------------------------
 type StockRow = { id: number; product_id?: number; amount?: number | string };
 
-/** Stocks con unidades (Hoko no lista los que están en 0). Paginado de a 20. */
+/** Stocks con unidades (la bodega no lista los que están en 0). Paginado de a 20. */
 export async function listStocks(sb: SupabaseClient): Promise<StockRow[]> {
   const out: StockRow[] = [];
   for (let page = 1; page <= 100; page++) {

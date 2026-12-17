@@ -253,7 +253,7 @@ export function OrderAdminDetail() {
                       <div><b>{it.name}</b><span className="sku">{it.sku}</span>{it.kit_id && <span className="tag">Kit</span>}</div>
                       <span className="muted">{it.quantity} × {money(it.unit_price)}</span>
                       <span className="item-status">
-                        {it.fulfillment === 'hoko' ? <span className="pill pill-cielo">Sale de Hoko</span> : <span className={`pill pill-${ITEM_STATUS[it.item_status][1]}`}>{ITEM_STATUS[it.item_status][0]}</span>}
+                        {it.fulfillment === 'hoko' ? <span className="pill pill-cielo">Sale de la bodega</span> : <span className={`pill pill-${ITEM_STATUS[it.item_status][1]}`}>{ITEM_STATUS[it.item_status][0]}</span>}
                         {it.item_status !== 'recibido_en_bodega' && ['pagado', 'preparando'].includes(o.status) && (
                           <button type="button" className="link-btn" onClick={() => receive([it.id])}>Recibido</button>
                         )}
@@ -296,8 +296,8 @@ export function OrderAdminDetail() {
         <aside className="order-side">
           {hoko && (
             <section className="panel">
-              <h2 className="panel-title">Despacho desde Hoko</h2>
-              {o.items.some((i) => i.fulfillment !== 'hoko') && <p className="muted small">Pedido mixto: Hoko despacha solo sus productos; el resto sigue el camino de siempre y el estado lo cambias tú.</p>}
+              <h2 className="panel-title">Despacho desde la bodega</h2>
+              {o.items.some((i) => i.fulfillment !== 'hoko') && <p className="muted small">Pedido mixto: la bodega despacha solo sus productos; el resto sigue el camino de siempre y el estado lo cambias tú.</p>}
               <DispatchBox d={hoko} />
             </section>
           )}

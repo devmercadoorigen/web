@@ -13,7 +13,7 @@ const NAV = [
   ['Operación', [
     ['/admin', 'Resumen', 'sun', true],
     ['/admin/pedidos', 'Pedidos', 'box'],
-    ['/admin/bodega', 'Bodega Hoko', 'truck', false, 'hoko'],
+    ['/admin/bodega', 'Bodega', 'truck', false, 'hoko'],
     ['/admin/liquidaciones', 'Liquidaciones', 'card'],
     ['/admin/pagos', 'Pagos (Wompi)', 'lock'],
   ]],

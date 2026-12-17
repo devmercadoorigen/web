@@ -25,7 +25,7 @@ const suffixFrom = (name) => name.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpp
 
 /**
  * Asigna el código (sufijo del SKU) automáticamente. Las variantes ya guardadas
- * conservan el suyo para que su SKU no cambie (Hoko y los pedidos lo usan).
+ * conservan el suyo para que su SKU no cambie (la bodega y los pedidos lo usan).
  */
 export function withAutoSuffixes(variants) {
   const used = new Set(variants.filter((v) => v.id && v.sku_suffix).map((v) => v.sku_suffix.toUpperCase()));
@@ -215,7 +215,7 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
         name: f.name.trim(), category_id: f.category_id, short_description: f.short_description.trim() || null,
         description: f.description.trim() || null, price: toInt(f.price), compare_at_price: toInt(f.compare_at_price),
         weight_grams: toInt(f.weight_grams), is_age_restricted: f.is_age_restricted,
-        // Con inventario en Hoko el stock solo lo cambia la sincronización (o el admin).
+        // Con inventario en la bodega el stock solo lo cambia la sincronización (o el admin).
         ...(manageStock ? { stock: toInt(f.stock) ?? 0 } : {}),
       };
       if (admin) {
@@ -285,7 +285,7 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
         : after?.status === 'borrador' ? 'Borrador guardado'
         : 'Cambios guardados'
       );
-      // Producto nuevo publicado: el siguiente paso es decir cuántas unidades van a Hoko.
+      // Producto nuevo publicado: el siguiente paso es decir cuántas unidades van a la bodega.
       if (published && isNew && hoko) navigate(`/panel/bodega/nueva?producto=${productId}`);
       else navigate(backTo);
     } catch (err) {
@@ -385,7 +385,7 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
             {price > 0 && <p className="price-preview">{compare > price && <s>{money(compare)}</s>} <b>{money(price)}</b></p>}
             <div className={manageStock ? 'form-2' : undefined}>
               {manageStock && (
-                <Field id="pe-stock" label="Unidades" hint={hoko ? 'Admin: normalmente lo pone la sincronización con Hoko.' : undefined} error={errors.stock}>
+                <Field id="pe-stock" label="Unidades" hint={hoko ? 'Admin: normalmente lo pone la sincronización con la bodega.' : undefined} error={errors.stock}>
                   <input id="pe-stock" inputMode="numeric" value={f.stock} onChange={set('stock')} {...errProps('stock')} />
                 </Field>
               )}
@@ -397,9 +397,9 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
               <p className="notice notice-mute small">
                 <Icon name="truck" size={18} />
                 <span>
-                  Tu inventario se guarda en la bodega de Hoko. {isNew
+                  Tu inventario se guarda en la bodega. {isNew
                     ? 'Después de publicar el producto te pediremos cuántas unidades mandas.'
-                    : <>Para sumar unidades <Link to={`/panel/bodega/nueva?producto=${id}`}>crea un envío a Hoko</Link>.</>}
+                    : <>Para sumar unidades <Link to={`/panel/bodega/nueva?producto=${id}`}>crea un envío a la bodega</Link>.</>}
                 </span>
               </p>
             )}
@@ -425,9 +425,9 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
                   <textarea id="pe-rejection_reason" rows={3} value={adminF.rejection_reason} onChange={(e) => setAdminF((a) => ({ ...a, rejection_reason: e.target.value }))} />
                 </Field>
               )}
-              <Field id="pe-inventory_source" label="Inventario" hint={hoko ? 'El stock sube cuando Hoko registra la mercancía de una remisión.' : 'El stock lo escribe el embajador (productos de antes de Hoko).'}>
+              <Field id="pe-inventory_source" label="Inventario" hint={hoko ? 'El stock sube cuando la bodega registra la mercancía de una remisión.' : 'El stock lo escribe el embajador (productos de antes de la bodega).'}>
                 <select id="pe-inventory_source" value={f.inventory_source} onChange={set('inventory_source')}>
-                  <option value="hoko">Bodega Hoko</option>
+                  <option value="hoko">Bodega</option>
                   <option value="propio">Propio del embajador</option>
                 </select>
               </Field>

@@ -44,7 +44,7 @@ export default function PanelHome() {
         <Link to="/panel/bodega" className="pn-callout pn-callout-err">
           <Icon name="shield" size={24} />
           <div>
-            <b>Hoko reportó {hokoAlerts.data === 1 ? 'una novedad' : `${hokoAlerts.data} novedades`} con tus envíos</b>
+            <b>La bodega reportó {hokoAlerts.data === 1 ? 'una novedad' : `${hokoAlerts.data} novedades`} con tus envíos</b>
             <span>Revisa qué pasó en Bodega.</span>
           </div>
           <Icon name="arrow" size={20} stroke={2.4} />
@@ -56,7 +56,7 @@ export default function PanelHome() {
           <Icon name="book" size={24} />
           <div>
             <b>¿Primera vez en el panel? Mira la guía paso a paso</b>
-            <span>Cómo subir tu primer producto y mandar tu mercancía a la bodega de Hoko.</span>
+            <span>Cómo subir tu primer producto y mandar tu mercancía a la bodega.</span>
           </div>
           <Icon name="arrow" size={20} stroke={2.4} />
         </Link>
