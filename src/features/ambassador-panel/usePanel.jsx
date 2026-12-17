@@ -41,7 +41,7 @@ export const PRODUCT_STATUS = {
   pendiente: { label: 'Publicando', tone: 'ocre' },
   aprobado: { label: 'Publicado', tone: 'verde' },
   rechazado: { label: 'Rechazado', tone: 'err' },
-  inactivo: { label: 'Pausado', tone: 'mute' },
+  inactivo: { label: 'Deshabilitado', tone: 'mute' },
 };
 
 export const ProductStatus = ({ status }) => {

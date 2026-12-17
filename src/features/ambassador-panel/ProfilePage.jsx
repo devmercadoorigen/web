@@ -155,7 +155,7 @@ export default function ProfilePage() {
           <dl className="pv-facts">
             <div><dt>Código</dt><dd className="sku">{amb.code}</dd></div>
             <div><dt>Municipio</dt><dd>{amb.municipality?.name} · {amb.municipality?.subregion?.name}</dd></div>
-            <div><dt>Comisión</dt><dd>{amb.private?.commission_rate != null ? `${Number(amb.private.commission_rate)}%` : 'Por acordar'}</dd></div>
+            <div><dt>Comisión</dt><dd>Según el precio del producto (25 % a 48 %)</dd></div>
             <div><dt>Embajador desde</dt><dd>{longDate(amb.joined_at)}</dd></div>
             {amb.badges?.length > 0 && <div><dt>Insignias</dt><dd>{amb.badges.map((b) => <span key={b.label} className="tag">{b.label}</span>)}</dd></div>}
           </dl>

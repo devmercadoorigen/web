@@ -73,7 +73,7 @@ export function ProductsList() {
           <span><b>{selected.size}</b> seleccionados</span>
           <div className="form-actions">
             <button type="button" className="btn btn-green btn-sm" onClick={() => bulk({ status: 'aprobado' }, 'Productos aprobados')}>Aprobar</button>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => bulk({ status: 'inactivo' }, 'Productos pausados')}>Pausar</button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => bulk({ status: 'inactivo' }, 'Productos deshabilitados')}>Deshabilitar</button>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => bulk({ is_featured: true }, 'Destacados en el inicio')}>Destacar</button>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => bulk({ is_featured: false }, 'Ya no están destacados')}>Quitar destacado</button>
           </div>

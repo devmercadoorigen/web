@@ -9,7 +9,7 @@ import { Icon, ProductArt } from '../../components/ui.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { PRODUCT_STATUS, ProductStatus } from './usePanel.jsx';
 
-const FILTERS = [['todos', 'Todos'], ['aprobado', 'Publicados'], ['rechazado', 'Rechazados'], ['borrador', 'Borradores'], ['inactivo', 'Pausados']];
+const FILTERS = [['todos', 'Todos'], ['aprobado', 'Publicados'], ['rechazado', 'Rechazados'], ['borrador', 'Borradores'], ['inactivo', 'Deshabilitados']];
 
 export function useMyProducts(ambassadorId) {
   return useQuery({
@@ -37,12 +37,7 @@ export default function ProductsPage() {
   const [filter, setFilter] = useState('todos');
   const [search, setSearch] = useState('');
 
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: ['my-products'] });
-    qc.invalidateQueries({ queryKey: ['amb-dashboard'] });
-    qc.invalidateQueries({ queryKey: ['catalog'] });
-  };
-
+  // Deshabilitar / habilitar. Eliminar productos solo lo puede hacer Mercado Origen.
   const pause = useMutation({
     mutationFn: async ({ id, paused }) => {
       const { data, error } = await supabase.rpc('ambassador_set_paused', { p_product_id: id, p_paused: paused });
@@ -50,20 +45,12 @@ export default function ProductsPage() {
       return data;
     },
     onSuccess: (status) => {
-      refresh();
-      notify(status === 'inactivo' ? 'Producto pausado: ya no aparece en la tienda' : 'Producto publicado de nuevo');
+      qc.invalidateQueries({ queryKey: ['my-products'] });
+      qc.invalidateQueries({ queryKey: ['amb-dashboard'] });
+      qc.invalidateQueries({ queryKey: ['catalog'] });
+      notify(status === 'inactivo' ? 'Producto deshabilitado: ya no aparece en la tienda' : 'Producto publicado de nuevo');
     },
     onError: (e) => notify(friendlyError(e), 'error'),
-  });
-
-  const remove = useMutation({
-    mutationFn: async (id) => {
-      const { error, count } = await supabase.from('products').delete({ count: 'exact' }).eq('id', id);
-      if (error) throw error;
-      if (!count) throw new Error('Solo puedes borrar productos que no se hayan vendido.');
-    },
-    onSuccess: () => { refresh(); notify('Producto eliminado'); },
-    onError: (e) => notify(e.message || friendlyError(e), 'error'),
   });
 
   const list = useMemo(() => {
@@ -134,11 +121,8 @@ export default function ProductsPage() {
                   <Link to={`/panel/productos/${p.id}`} className="link-btn">{p.status === 'rechazado' ? 'Corregir' : 'Editar'}</Link>
                   <a href={`/producto/${p.slug}`} target="_blank" rel="noreferrer" className="link-btn">{p.status === 'aprobado' ? 'Ver en la tienda' : 'Vista previa'}</a>
                   {p.inventory_source === 'hoko' && ['pendiente', 'aprobado', 'inactivo'].includes(p.status) && <Link to={`/panel/bodega/nueva?producto=${p.id}`} className="link-btn">Enviar a Hoko</Link>}
-                  {p.status === 'aprobado' && <button type="button" className="link-btn" onClick={() => pause.mutate({ id: p.id, paused: true })}>Pausar</button>}
-                  {p.status === 'inactivo' && <button type="button" className="link-btn" onClick={() => pause.mutate({ id: p.id, paused: false })}>Reactivar</button>}
-                  {!p.sales_count && (
-                    <button type="button" className="link-btn danger" onClick={() => window.confirm(`¿Eliminar "${p.name}"? También se borra de la bodega de Hoko. No se puede deshacer.`) && remove.mutate(p.id)}>Eliminar</button>
-                  )}
+                  {p.status === 'aprobado' && <button type="button" className="link-btn" disabled={pause.isPending} onClick={() => pause.mutate({ id: p.id, paused: true })}>Deshabilitar</button>}
+                  {p.status === 'inactivo' && <button type="button" className="link-btn" disabled={pause.isPending} onClick={() => pause.mutate({ id: p.id, paused: false })}>Habilitar</button>}
                 </div>
               </li>
             );

@@ -69,7 +69,7 @@ const NOTICE = {
   borrador: ['mute', 'Borrador: solo tú lo ves. Publícalo cuando esté listo.'],
   pendiente: ['ocre', 'Publicando tu producto…'],
   aprobado: ['verde', 'Publicado. Los cambios que guardes se ven en la tienda de una vez.'],
-  inactivo: ['mute', 'Pausado: no aparece en la tienda. Al reactivarlo se publica de nuevo con tus cambios.'],
+  inactivo: ['mute', 'Deshabilitado: no aparece en la tienda. Al habilitarlo se publica de nuevo con tus cambios.'],
 };
 
 /** Ruta del panel del embajador. */
@@ -160,6 +160,26 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
     if (error) return notify(friendlyError(error), 'error');
     qc.invalidateQueries({ queryKey: ['my-product', id] });
     notify(`Nuevo SKU: ${data}`);
+  };
+
+  // Solo el admin elimina (la base no deja a los embajadores). Si está en un kit o
+  // tiene remisiones a la bodega, la base lo impide: se deshabilita en su lugar.
+  const removeProduct = async () => {
+    if (!window.confirm(`¿Eliminar "${product.data?.name}"? También se borra de la bodega. No se puede deshacer.`)) return;
+    setBusy(true);
+    const { error, count } = await supabase.from('products').delete({ count: 'exact' }).eq('id', id);
+    setBusy(false);
+    if (error) {
+      return notify(error.code === '23503' ? 'Está en un kit o tiene remisiones a la bodega: deshabilítalo en vez de eliminarlo.' : friendlyError(error), 'error');
+    }
+    if (!count) return notify('No se pudo eliminar el producto.', 'error');
+    const imgs = product.data?.images || [];
+    const paths = imgs.flatMap((i) => [pathFromPublicUrl(i.url, 'product-images'), pathFromPublicUrl(i.thumb_url, 'product-images')]).filter(Boolean);
+    if (paths.length) await supabase.storage.from('product-images').remove(paths);
+    qc.invalidateQueries({ queryKey: ['catalog'] });
+    qc.invalidateQueries({ queryKey: ['admin'] });
+    notify('Producto eliminado');
+    navigate(backTo);
   };
 
   const status = product.data?.status ?? 'borrador';
@@ -419,6 +439,7 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
                 <span>Destacar en el inicio (tarjetas del hero)</span>
               </label>
               {!isNew && <button type="button" className="btn btn-outline btn-sm" onClick={regenerateSku}>Regenerar SKU</button>}
+              {!isNew && <button type="button" className="link-btn danger" disabled={busy} onClick={removeProduct}>Eliminar producto</button>}
             </section>
           )}
 

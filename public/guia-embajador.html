@@ -190,11 +190,15 @@ a{color:var(--v)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 
 /* FAQ */
-.faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.faq details{background:#fff;border-radius:20px;padding:4px 20px;box-shadow:var(--sh)}
-.faq summary{cursor:pointer;font-weight:800;font-size:17px;padding:14px 0;list-style:none;display:flex;justify-content:space-between;gap:12px}
-.faq summary::after{content:"+";font-size:24px;line-height:1;color:var(--v)}
-.faq details[open] summary::after{content:"−"}
+.faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.faq details{background:#fff;border-radius:20px;padding:4px 20px;box-shadow:var(--sh);transition:box-shadow .3s,background-color .3s}
+.faq details:hover{box-shadow:0 18px 36px -24px rgba(6,72,35,.55)}
+.faq details[open]:not(.closing){background:#FBFDF9;box-shadow:inset 3px 0 0 var(--v),var(--sh)}
+.faq summary{cursor:pointer;font-weight:800;font-size:17px;padding:14px 0;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:focus-visible{outline:2px solid var(--v);outline-offset:4px}
+.faq summary::after{content:"+";flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--v50);font-size:22px;line-height:1;color:var(--v);transition:transform .35s cubic-bezier(.22,1,.36,1),background-color .3s,color .3s}
+.faq details[open]:not(.closing) summary::after{transform:rotate(45deg);background:var(--v);color:#fff}
 .faq details p{padding-bottom:16px;color:var(--ink2)}
 .foot{background:var(--ink);color:#DCE5DF;text-align:center}
 .foot img{height:56px;margin-bottom:14px}
@@ -223,7 +227,9 @@ a{color:var(--v)}
   .tbl thead{display:none}.tbl tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.tbl td{border:0;padding:4px 16px}
   .four{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-.embed .toc{position:static}
+.embed .toc{position:relative;will-change:transform}
+.toc.pinned{box-shadow:0 10px 24px -18px rgba(6,72,35,.6)}
+.toc a.on{background:var(--v);color:#fff}
 .embed .hero .logo{display:none}
 @page{size:A4;margin:10mm}
 @media print{
@@ -310,7 +316,7 @@ a{color:var(--v)}
               <ul class="st">
                 <li><span class="pill p-v">Publicados</span>6</li>
                 <li><span class="pill p-e">Rechazados</span>0</li>
-                <li><span class="pill p-m">Borradores y pausados</span>1</li>
+                <li><span class="pill p-m">Borradores y deshabilitados</span>1</li>
               </ul>
               <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><span class="btn g">Subir un producto</span><span class="btn o">Ver todos</span></div>
             </div>
@@ -364,7 +370,7 @@ a{color:var(--v)}
     <div class="sec-h"><span class="num">2</span><div><h2>Así está organizado tu panel</h2><p class="lead">Cinco secciones en el menú de la izquierda. En el celular el menú aparece arriba y se desliza de lado.</p></div></div>
     <div class="menu">
       <div class="mi"><span class="ic"><svg><use href="#i-leaf"/></svg></span><h3>Inicio</h3><p>El resumen de tu negocio: ventas del mes, unidades, saldo por pagarte, calificación y cuántos productos tienes publicados.</p></div>
-      <div class="mi"><span class="ic"><svg><use href="#i-bag"/></svg></span><h3>Mis productos</h3><p>Sube productos nuevos, edítalos, mira cómo se ven en la tienda, pausa o elimina los que no se han vendido.</p></div>
+      <div class="mi"><span class="ic"><svg><use href="#i-bag"/></svg></span><h3>Mis productos</h3><p>Sube productos nuevos, edítalos, mira cómo se ven en la tienda, deshabilítalos o habilítalos.</p></div>
       <div class="mi"><span class="ic"><svg><use href="#i-truck"/></svg></span><h3>Bodega</h3><p>Crea los envíos de mercancía a la bodega de Hoko, imprime su hoja y sigue cada envío hasta que quede a la venta.</p></div>
       <div class="mi"><span class="ic"><svg><use href="#i-card"/></svg></span><h3>Mis pagos</h3><p>Lo que te debemos, las ventas de este periodo con la comisión descontada y el historial de transferencias.</p></div>
       <div class="mi"><span class="ic"><svg><use href="#i-user"/></svg></span><h3>Mi perfil</h3><p>Tu foto, la portada, la historia de tu marca y tus redes. Es lo que ven los clientes en tu página de embajador.</p></div>
@@ -444,21 +450,21 @@ a{color:var(--v)}
         <div style="flex:1 1 220px"><b>Café especial tostión media · 500 g</b><br><span class="mono" style="color:var(--mut)">EM0012-CAF0003</span> <span style="color:var(--mut);font-size:14px">· Café</span></div>
         <div style="text-align:right"><b>$ 32.000</b><br><span style="font-size:14px;color:var(--mut)">18 en bodega Hoko</span><br><span style="font-size:13px;color:var(--v);font-weight:800">+24 por recibir en Hoko</span></div>
         <span class="pill p-v">Publicado</span>
-        <div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-weight:800;font-size:14px;color:var(--v);flex-basis:100%;justify-content:flex-end"><span>Editar</span><span>Ver en la tienda</span><span>Enviar a Hoko</span><span>Pausar</span><span style="color:var(--err)">Eliminar</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-weight:800;font-size:14px;color:var(--v);flex-basis:100%;justify-content:flex-end"><span>Editar</span><span>Ver en la tienda</span><span>Enviar a Hoko</span><span>Deshabilitar</span></div>
       </div>
     </div>
     <div class="scroll">
     <table class="tbl">
       <thead><tr><th>Estado</th><th>Qué significa</th><th>Qué puedes hacer</th></tr></thead>
       <tbody>
-        <tr><td><span class="pill p-v">Publicado</span></td><td>Está en la tienda. Si no tiene unidades en Hoko se ve agotado.</td><td>Editar, ver en la tienda, enviar más unidades a Hoko, pausar.</td></tr>
+        <tr><td><span class="pill p-v">Publicado</span></td><td>Está en la tienda. Si no tiene unidades en Hoko se ve agotado.</td><td>Editar, ver en la tienda, enviar más unidades a Hoko, deshabilitar.</td></tr>
         <tr><td><span class="pill p-m">Borrador</span></td><td>Solo tú lo ves.</td><td>Terminarlo y pulsar <b>Publicar</b>.</td></tr>
         <tr><td><span class="pill p-e">Rechazado</span></td><td>Mercado Origen pidió cambios. Verás el <b>motivo</b> en rojo.</td><td>Pulsar <b>Corregir</b>, hacer el cambio y <b>Publicar de nuevo</b>.</td></tr>
-        <tr><td><span class="pill p-m">Pausado</span></td><td>Lo quitaste de la tienda por un tiempo.</td><td><b>Reactivar</b> cuando quieras volver a venderlo.</td></tr>
+        <tr><td><span class="pill p-m">Deshabilitado</span></td><td>Lo quitaste de la tienda por un tiempo.</td><td><b>Habilitar</b> cuando quieras volver a venderlo.</td></tr>
       </tbody>
     </table>
     </div>
-    <p style="margin-top:14px;color:var(--ink2)"><b>Eliminar</b> solo aparece en productos que nunca se han vendido, y también los borra de la bodega de Hoko. No se puede deshacer.</p>
+    <p style="margin-top:14px;color:var(--ink2)">Los productos no se eliminan desde tu panel: si ya no quieres venderlo, <b>deshabilítalo</b>. Si necesitas que se borre del todo, escríbenos y Mercado Origen lo elimina.</p>
   </div>
 </section>
 
@@ -662,19 +668,98 @@ a{color:var(--v)}
   <p style="margin-top:18px;font-size:13px;color:#A9B8AE">Foto de la finca: «Finca cafetera en Pitalito, Huila, Colombia», Jhysus, CC BY-SA 4.0, vía Wikimedia Commons.</p>
 </footer>
 <script>{
-const openAll=()=>document.querySelectorAll('details').forEach(d=>d.open=true);
+const openAll=()=>document.querySelectorAll('details').forEach(d=>{d.classList.remove('closing');d.open=true});
 addEventListener('beforeprint',openAll);
+
+// Preguntas frecuentes: se abren y cierran deslizándose.
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+const ease='cubic-bezier(.22,1,.36,1)';
+document.querySelectorAll('.faq details').forEach(d=>{
+  const s=d.querySelector('summary'),b=d.querySelector('p');
+  let anim=null;
+  s.addEventListener('click',e=>{
+    if(still.matches||!b)return;
+    e.preventDefault();
+    const from=anim?b.getBoundingClientRect().height:null;
+    anim?.cancel();
+    b.style.overflow='hidden';
+    const pb=getComputedStyle(b).paddingBottom;
+    const opening=!d.open||d.classList.contains('closing');
+    if(opening){
+      d.classList.remove('closing');d.open=true;
+      const h=b.scrollHeight;
+      anim=b.animate([{height:(from??0)+'px',paddingBottom:from?pb:'0px',opacity:from?1:0,transform:from?'none':'translateY(-6px)'},{height:h+'px',paddingBottom:pb,opacity:1,transform:'none'}],{duration:380,easing:ease});
+    }else{
+      d.classList.add('closing');
+      const h=from??b.getBoundingClientRect().height;
+      anim=b.animate([{height:h+'px',paddingBottom:pb,opacity:1},{height:'0px',paddingBottom:'0px',opacity:0}],{duration:280,easing:ease});
+    }
+    anim.onfinish=()=>{
+      if(d.classList.contains('closing')){d.open=false;d.classList.remove('closing')}
+      b.style.overflow='';anim=null;
+    };
+  });
+});
+
+// Sección actual resaltada en el menú.
+const toc=document.querySelector('.toc');
+const links=[...document.querySelectorAll('.toc a')];
+const secs=links.map(a=>document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+
 let host=null;try{host=window.frameElement}catch(e){}
 if(host){
+  // Dentro del panel la guía no tiene scroll propio (el iframe mide lo que su
+  // contenido): el menú se desplaza para quedar pegado bajo la barra del panel.
   document.documentElement.classList.add('embed');
+  const pd=parent.document;
+  const barBottom=()=>{
+    let y=0;
+    const top=pd.querySelector('.pn-top');if(top)y=top.getBoundingClientRect().bottom;
+    const nav=pd.querySelector('.pn-nav');
+    if(nav&&parent.matchMedia('(max-width: 900px)').matches)y=Math.max(y,nav.getBoundingClientRect().bottom);
+    return Math.max(0,y);
+  };
+  let raf=0;
+  const place=()=>{
+    raf=0;
+    const hostTop=host.getBoundingClientRect().top;
+    const max=document.documentElement.scrollHeight-toc.offsetTop-toc.offsetHeight;
+    const shift=Math.min(Math.max(0,barBottom()-(hostTop+toc.offsetTop)),Math.max(0,max));
+    toc.style.transform=shift?`translateY(${shift}px)`:'';
+    toc.classList.toggle('pinned',shift>0);
+    // Sección actual: la última cuyo inicio ya pasó bajo el menú.
+    const line=barBottom()+toc.offsetHeight+24-hostTop;
+    let cur=null;for(const s of secs)if(s.getBoundingClientRect().top<=line)cur=s;
+    if(parent.innerHeight+parent.scrollY>=pd.documentElement.scrollHeight-2)cur=secs[secs.length-1];
+    links.forEach(a=>a.classList.toggle('on',cur&&a.getAttribute('href')==='#'+cur.id));
+  };
+  const queue=()=>{if(!raf)raf=requestAnimationFrame(place)};
+  parent.addEventListener('scroll',queue,{passive:true});
+  parent.addEventListener('resize',queue);
+  addEventListener('resize',queue);
+  addEventListener('pagehide',()=>{parent.removeEventListener('scroll',queue);parent.removeEventListener('resize',queue)});
+  queue();
+
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="#"]');if(!a)return;
     const t=document.getElementById(a.getAttribute('href').slice(1));if(!t)return;
     e.preventDefault();
-    const y=host.getBoundingClientRect().top+parent.scrollY+t.getBoundingClientRect().top-90;
+    const y=host.getBoundingClientRect().top+parent.scrollY+t.getBoundingClientRect().top-barBottom()-toc.offsetHeight-12;
     parent.scrollTo({top:y,behavior:'smooth'});
   });
   document.querySelectorAll('a[href^="http"]').forEach(a=>a.target='_blank');
+}else if(toc){
+  // En pestaña aparte el menú ya es sticky: solo se marca la sección actual.
+  let raf=0;
+  const mark=()=>{
+    raf=0;
+    const line=toc.getBoundingClientRect().bottom+24;
+    let cur=null;for(const s of secs)if(s.getBoundingClientRect().top<=line)cur=s;
+    if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)cur=secs[secs.length-1];
+    links.forEach(a=>a.classList.toggle('on',cur&&a.getAttribute('href')==='#'+cur.id));
+  };
+  addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(mark)},{passive:true});
+  mark();
 }
 }</script>
 </body>

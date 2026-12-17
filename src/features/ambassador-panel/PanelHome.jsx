@@ -89,7 +89,7 @@ export default function PanelHome() {
           <ul className="status-list">
             <li><span className="pill pill-verde">Publicados</span><b>{p.aprobado || 0}</b></li>
             <li><span className="pill pill-err">Rechazados</span><b>{p.rechazado || 0}</b></li>
-            <li><span className="pill pill-mute">Borradores y pausados</span><b>{(p.borrador || 0) + (p.inactivo || 0)}</b></li>
+            <li><span className="pill pill-mute">Borradores y deshabilitados</span><b>{(p.borrador || 0) + (p.inactivo || 0)}</b></li>
           </ul>
           {d.low_stock > 0 && <p className="notice notice-error"><Icon name="box" size={18} />{d.low_stock} {d.low_stock === 1 ? 'producto tiene' : 'productos tienen'} 3 unidades o menos.</p>}
           <div className="form-actions">
