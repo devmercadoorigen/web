@@ -92,6 +92,8 @@ a{color:var(--v)}
 .toc .in{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);scrollbar-width:none;max-width:none}
 .toc a{flex:none;padding:8px 14px;border-radius:99px;text-decoration:none;color:var(--ink2);font-weight:800;font-size:15px}
 .toc a:hover{background:var(--v50);color:var(--v)}
+/* Centrado; si no cabe, se desplaza de lado sin cortar el primero */
+.toc a:first-child{margin-left:auto}.toc a:last-child{margin-right:auto}
 
 /* Sections */
 .sec-h{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start;margin-bottom:28px}
