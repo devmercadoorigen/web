@@ -30,7 +30,7 @@ export default function RegisterPage() {
     if (f.phone && !/^\+?[\d\s-]{7,15}$/.test(f.phone)) er.phone = 'Escribe un celular válido, por ejemplo 300 123 4567.';
     const pp = passwordProblem(f.password);
     if (pp) er.password = pp;
-    if (!f.consent) er.consent = 'Para crear tu cuenta necesitamos tu autorización.';
+    if (!f.consent) er.consent = 'Para crear tu cuenta, acepta los términos y autoriza el tratamiento de datos.';
     setErrors(er);
     return !Object.keys(er).length;
   };
@@ -90,7 +90,7 @@ export default function RegisterPage() {
         <label className={`check${errors.consent ? ' has-error' : ''}`}>
           <input type="checkbox" checked={f.consent} onChange={set('consent')} aria-describedby={errors.consent ? 'reg-consent-err' : undefined} />
           <span>
-            Autorizo a Mercado Origen a tratar mis datos personales según la{' '}
+            Acepto los <Link to="/terminos-y-condiciones" target="_blank" className="link">términos y condiciones</Link> y autorizo a Mercado Origen a tratar mis datos personales según la{' '}
             <Link to="/tratamiento-de-datos" target="_blank" className="link">política de tratamiento de datos</Link> (Ley 1581 de 2012).
           </span>
         </label>

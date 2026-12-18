@@ -42,6 +42,7 @@ export const router = createBrowserRouter([
       },
       { path: 'recuperar', lazy: page(() => import('../features/auth/pages/RecoverPage.jsx')) },
       { path: 'recuperar/nueva', lazy: page(() => import('../features/auth/pages/NewPasswordPage.jsx')) },
+      { path: 'terminos-y-condiciones', lazy: page(() => import('../pages/TermsPage.jsx')) },
       { path: 'tratamiento-de-datos', lazy: page(() => import('../pages/DataPolicyPage.jsx')) },
 
       // Tienda

@@ -347,7 +347,7 @@ export default function CheckoutPage() {
                 </button>
               </div>
               <p className="muted small center">
-                Al pagar aceptas los <Link to="/tratamiento-de-datos" className="link">términos y la política de datos</Link>.
+                Al pagar aceptas los <Link to="/terminos-y-condiciones" target="_blank" className="link">términos y condiciones</Link> y la <Link to="/tratamiento-de-datos" target="_blank" className="link">política de datos</Link>.
               </p>
             </section>
           </form>

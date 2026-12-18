@@ -29,7 +29,7 @@ export default function JoinPage() {
     if (!/^\+?[\d\s-]{7,15}$/.test(f.phone)) er.phone = 'Escribe un celular válido, por ejemplo 300 123 4567.';
     if (!f.municipality_id) er.municipality_id = 'Elige tu municipio.';
     if (f.description.trim().length < 20) er.description = 'Cuéntanos un poco más (al menos 20 caracteres).';
-    if (!f.consent) er.consent = 'Necesitamos tu autorización para contactarte.';
+    if (!f.consent) er.consent = 'Para enviar tu solicitud, acepta los términos y autoriza el uso de tus datos.';
     setErrors(er);
     if (Object.keys(er).length) return setGeneral('Revisa los campos marcados.');
     setBusy(true);
@@ -100,7 +100,7 @@ export default function JoinPage() {
               <input className="hp" type="text" name="website" tabIndex={-1} autoComplete="off" value={f.website} onChange={set('website')} aria-hidden="true" />
               <label className={`check${errors.consent ? ' has-error' : ''}`}>
                 <input type="checkbox" checked={f.consent} onChange={set('consent')} />
-                <span>Autorizo a Mercado Origen a usar estos datos para evaluar mi solicitud y contactarme, según la <Link to="/tratamiento-de-datos" className="link" target="_blank">política de tratamiento de datos</Link> (Ley 1581 de 2012).</span>
+                <span>Acepto los <Link to="/terminos-y-condiciones" target="_blank" className="link">términos y condiciones</Link> y autorizo a Mercado Origen a usar estos datos para evaluar mi solicitud y contactarme, según la <Link to="/tratamiento-de-datos" className="link" target="_blank">política de tratamiento de datos</Link> (Ley 1581 de 2012).</span>
               </label>
               {errors.consent && <span className="field-error" role="alert">{errors.consent}</span>}
               <button type="submit" className="btn btn-green btn-block" disabled={busy}>{busy ? 'Enviando…' : 'Enviar mi solicitud'}</button>

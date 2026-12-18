@@ -21,6 +21,8 @@ export async function GET(request) {
     { loc: '/embajadores', priority: '0.7' },
     { loc: '/kits', priority: '0.7' },
     { loc: '/quiero-ser-embajador', priority: '0.4' },
+    { loc: '/terminos-y-condiciones', priority: '0.2' },
+    { loc: '/tratamiento-de-datos', priority: '0.2' },
     ...(categories || []).map((c) => ({ loc: `/categoria/${c.slug}`, priority: '0.6' })),
     ...(zones || []).map((z) => ({ loc: `/zona/${z.slug}`, priority: '0.6' })),
     ...(products || []).map((p) => ({ loc: `/producto/${p.slug}`, lastmod: day(p.updated_at), priority: '0.8' })),

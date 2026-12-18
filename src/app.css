@@ -226,6 +226,12 @@ h2.panel-title { font-size: 24px; }
 .legal-wrap { max-width: 780px; display: grid; gap: 14px; }
 .legal h1 { font-size: clamp(32px, 4vw, 48px); }
 .legal h2 { font-size: 22px; margin-top: 18px; }
+.legal h3 { font-size: 17px; margin-top: 6px; }
+.legal-sec { display: grid; gap: 12px; scroll-margin-top: 110px; }
+.legal-sec p, .legal-sec li { overflow-wrap: anywhere; }
+.legal-toc { padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; }
+.legal-toc summary { font-weight: 800; cursor: pointer; }
+.legal-toc ul { margin-top: 12px; padding: 0; list-style: none; font-size: 14.5px; }
 .legal p, .legal li { color: var(--ink-2); }
 .legal ul { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 

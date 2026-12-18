@@ -42,7 +42,7 @@ export default function NewPasswordPage() {
     const pp = passwordProblem(pass);
     if (pp) return setError(pp);
     if (pass !== pass2) return setError('Las dos contraseñas no coinciden.');
-    if (needsConsent && !consent) return setError('Para continuar necesitamos tu autorización de tratamiento de datos.');
+    if (needsConsent && !consent) return setError('Para continuar, acepta los términos y autoriza el tratamiento de datos.');
     setBusy(true);
     setError('');
     try {
@@ -73,7 +73,7 @@ export default function NewPasswordPage() {
         {needsConsent && (
           <label className="check">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-            <span>Autorizo a Mercado Origen a tratar mis datos personales según la <Link to="/tratamiento-de-datos" target="_blank" className="link">política de tratamiento de datos</Link> (Ley 1581 de 2012).</span>
+            <span>Acepto los <Link to="/terminos-y-condiciones" target="_blank" className="link">términos y condiciones</Link> y autorizo a Mercado Origen a tratar mis datos personales según la <Link to="/tratamiento-de-datos" target="_blank" className="link">política de tratamiento de datos</Link> (Ley 1581 de 2012).</span>
           </label>
         )}
         <button className="btn btn-green btn-block" type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar contraseña'}</button>
