@@ -4,6 +4,7 @@ import { Icon } from '../../components/ui.jsx';
 import { Toast } from '../../components/Toast.jsx';
 import { PageLoader } from '../../components/PageLoader.jsx';
 import { UserMenu } from '../auth/UserMenu.jsx';
+import { TermsGate } from '../auth/TermsGate.jsx';
 import { useMyAmbassador } from './usePanel.jsx';
 import { useOpenAlerts } from '../hoko/inbounds.jsx';
 import './panel.css';
@@ -79,6 +80,7 @@ export default function PanelLayout() {
         </main>
       </div>
       <Toast />
+      <TermsGate />
     </div>
   );
 }

@@ -10,6 +10,9 @@ import { useToast } from '../../components/Toast.jsx';
 import { Field, FormNotice } from '../auth/AuthShell.jsx';
 import { compressImage, newName, uploadPublic } from '../ambassador-panel/images.js';
 import { DataTable, Tabs, useServerTable } from './kit.jsx';
+import { TERMS_VERSION } from '../../content/terms.js';
+
+const termsOf = (profile) => profile?.terms?.find((t) => t.terms_version === TERMS_VERSION);
 import { useLookups } from './ProductsAdmin.jsx';
 
 /** Invoca una Edge Function de admin devolviendo su mensaje de error en español. */
@@ -33,7 +36,7 @@ export function AmbassadorsList() {
     initialSort: { col: 'brand_name', asc: true },
     initialFilters: { idle: params.get('sin_productos') || undefined },
     query: ({ search, filters, sort, from, to }) => {
-      let q = supabase.from('ambassadors').select('id, code, brand_name, initials, avatar_url, status, sales_count, rating_avg, rating_count, profile_id, municipality:municipalities (name, subregion:subregions (name)), products (status)', { count: 'exact' });
+      let q = supabase.from('ambassadors').select('id, code, brand_name, initials, avatar_url, status, sales_count, rating_avg, rating_count, profile_id, profile:profiles (terms:terms_acceptances (terms_version, accepted_at)), municipality:municipalities (name, subregion:subregions (name)), products (status)', { count: 'exact' });
       if (search) q = q.or(`brand_name.ilike.%${search}%,code.ilike.%${search}%`);
       if (filters.status) q = q.eq('status', filters.status);
       if (filters.municipality) q = q.eq('municipality_id', filters.municipality);
@@ -67,6 +70,9 @@ export function AmbassadorsList() {
           { key: 'products', label: 'Publicados', className: 'num', render: (a) => a.products.filter((p) => p.status === 'aprobado').length },
           { key: 'sales_count', label: 'Ventas', sort: 'sales_count', className: 'num' },
           { key: 'account', label: 'Cuenta', render: (a) => (a.profile_id ? <span className="pill pill-verde">Vinculada</span> : <span className="pill pill-mute">Sin cuenta</span>) },
+          { key: 'terms', label: 'Términos', render: (a) => (!a.profile_id ? '—' : termsOf(a.profile)
+            ? <span className="pill pill-verde" title={`Aceptó la versión ${TERMS_VERSION} el ${dateTime(termsOf(a.profile).accepted_at)}`}>Aceptados</span>
+            : <span className="pill pill-mute">Pendientes</span>) },
           { key: 'status', label: 'Estado', sort: 'status', render: (a) => <span className={`pill pill-${a.status === 'activo' ? 'verde' : 'err'}`}>{a.status === 'activo' ? 'Activo' : 'Suspendido'}</span> },
         ]}
       />
@@ -102,7 +108,7 @@ export function AmbassadorAdmin() {
     enabled: !isNew,
     queryFn: async () => {
       const [a, s, r] = await Promise.all([
-        supabase.from('ambassadors').select('*, private:ambassador_private (*), badges:ambassador_badges (*), profile:profiles (id, email, full_name, is_active)').eq('id', id).maybeSingle(),
+        supabase.from('ambassadors').select('*, private:ambassador_private (*), badges:ambassador_badges (*), profile:profiles (id, email, full_name, is_active, terms:terms_acceptances (terms_version, accepted_at, user_agent))').eq('id', id).maybeSingle(),
         supabase.rpc('admin_ambassador_stats', { p_ambassador_id: id }),
         supabase.from('reviews').select('id, rating, comment, is_visible, created_at, product:products (name)').eq('ambassador_id', id).order('created_at', { ascending: false }).limit(10),
       ]);
@@ -315,6 +321,9 @@ export function AmbassadorAdmin() {
             <>
               <p>Cuenta vinculada: <b>{a.profile.full_name || a.profile.email}</b> · {a.profile.email} {a.profile.is_active ? '' : <span className="pill pill-err">Desactivada</span>}</p>
               <p className="muted small">Con esta cuenta el embajador entra a /panel para subir productos y ver sus ventas.</p>
+              {termsOf(a.profile)
+                ? <p>Términos y condiciones (versión {TERMS_VERSION}): <span className="pill pill-verde">Aceptados</span> el {dateTime(termsOf(a.profile).accepted_at)}.</p>
+                : <p>Términos y condiciones (versión {TERMS_VERSION}): <span className="pill pill-mute">Pendientes</span> Se le pedirán la próxima vez que entre a su panel.</p>}
             </>
           ) : (
             <>

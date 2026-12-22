@@ -8,6 +8,7 @@ import { useToast } from '../../../components/Toast.jsx';
 import { useAuth } from '../AuthProvider.jsx';
 import { AuthShell, Field, FormNotice, PasswordInput, passwordProblem } from '../AuthShell.jsx';
 import { safeNext } from '../guards.jsx';
+import { acceptTerms } from '../TermsGate.jsx';
 
 // Destino del enlace de recuperación: Supabase abre una sesión temporal y aquí se fija la nueva clave.
 export default function NewPasswordPage() {
@@ -49,6 +50,8 @@ export default function NewPasswordPage() {
       await updatePassword(pass);
       if (needsConsent) {
         await supabase.from('profiles').update({ data_policy_accepted_at: new Date().toISOString() }).eq('id', user.id);
+        // La casilla también acepta los términos: queda registrado y el panel no los vuelve a pedir.
+        await acceptTerms().catch(() => {});
         refreshProfile();
       }
       notify('Listo, tu contraseña quedó actualizada');

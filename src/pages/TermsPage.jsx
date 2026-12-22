@@ -1,10 +1,9 @@
 import { Link } from 'react-router';
 import { useTitle } from '../lib/useTitle.js';
 import source from '../content/terminos.md?raw';
+import { TERMS_VERSION as VERSION } from '../content/terms.js';
 
 // El texto vive en src/content/terminos.md: "## " título de sección, "### " subtítulo, "- " viñeta; lo demás, párrafos.
-const VERSION = '1.0';
-
 const slug = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const SECTIONS = source.replace(/\r/g, '').trim().split(/^## /m).filter(Boolean).map((part) => {
