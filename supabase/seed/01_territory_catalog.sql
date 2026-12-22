@@ -9,7 +9,7 @@ insert into public.subregions (name, slug, landmark, capital, altitude, ecosyste
    array['Neiva', '442 m.s.n.m.', 'bosque seco tropical'],
    'Tierra caliente de cacao, achiras y cerveza artesanal. Aquí están la capital y el desierto ocre que inspira los colores de la marca.',
    '/img/tatacoa.jpg', '#F2B705', '#2F3A33', 1),
-  ('Oriente', 'oriente', 'Paisaje Cafetero', 'Garzón', 828, 'Bosque húmedo premontano',            -- ecosistema: REVISAR
+  ('Centro', 'centro', 'Paisaje Cafetero', 'Garzón', 828, 'Bosque húmedo premontano',            -- ecosistema: REVISAR
    array['Garzón', '828 m.s.n.m.', 'capital diocesana'],
    'Laderas de café a la sombra y chocolate de mesa de receta familiar. Aquí nació el chocolate ganador de FICCA 2024.',
    '/img/cafe.jpg', '#0B7A3B', '#FFFFFF', 2),
@@ -34,9 +34,9 @@ from (values
   ('norte', 'Teruel', 13, null, null, null), ('norte', 'Villavieja', 14, null, null, null), ('norte', 'Yaguará', 15, null, null, null),
   ('occidente', 'La Plata', 1, null, null, null), ('occidente', 'La Argentina', 2, null, null, null), ('occidente', 'Nátaga', 3, null, null, null),
   ('occidente', 'Paicol', 4, null, null, null), ('occidente', 'Tesalia', 5, null, null, null),
-  ('oriente', 'Garzón', 1, null, null, null), ('oriente', 'Agrado', 2, null, null, null), ('oriente', 'Altamira', 3, 336, 616, 'end'),
-  ('oriente', 'Gigante', 4, null, null, null), ('oriente', 'Guadalupe', 5, null, null, null), ('oriente', 'Pital', 6, null, null, null),
-  ('oriente', 'Suaza', 7, null, null, null), ('oriente', 'Tarqui', 8, null, null, null), ('oriente', 'Acevedo', 9, null, null, null),
+  ('centro', 'Garzón', 1, null, null, null), ('centro', 'Agrado', 2, null, null, null), ('centro', 'Altamira', 3, 336, 616, 'end'),
+  ('centro', 'Gigante', 4, null, null, null), ('centro', 'Guadalupe', 5, null, null, null), ('centro', 'Pital', 6, null, null, null),
+  ('centro', 'Suaza', 7, null, null, null), ('centro', 'Tarqui', 8, null, null, null), ('centro', 'Acevedo', 9, null, null, null),
   ('sur', 'Pitalito', 1, 218, 690, 'end'), ('sur', 'Elías', 2, null, null, null), ('sur', 'Isnos', 3, null, null, null),
   ('sur', 'Oporapa', 4, null, null, null), ('sur', 'Palestina', 5, null, null, null), ('sur', 'Saladoblanco', 6, null, null, null),
   ('sur', 'San Agustín', 7, null, null, null), ('sur', 'Timaná', 8, null, null, null)

@@ -15,13 +15,18 @@ const DEFAULT_NEWS = [
   { icon: 'pin', text: 'Despachamos desde el Huila a **toda Colombia**' },
 ];
 
-// Cinta de anuncios en movimiento continuo (se pausa al pasar el cursor). Se edita en el admin.
+// Cinta de anuncios en movimiento continuo (se pausa al pasar el cursor).
+// En el admin (Contenido → Textos) se editan los textos, el de Navidad y si se muestra o no.
 export function Announce() {
   const { settings, welcomeCoupon } = useSite();
-  const base = settings.announcements?.length ? settings.announcements : DEFAULT_NEWS;
-  const news = (XMAS ? [XMAS_NEWS, ...base] : base)
-    .filter((n) => n.requires !== 'welcome_coupon' || welcomeCoupon)
+  const bar = settings.announce_bar || {};
+  if (bar.visible === false) return null;
+  const base = Array.isArray(settings.announcements) ? settings.announcements : DEFAULT_NEWS;
+  const xmas = XMAS && bar.xmas !== false ? [{ ...XMAS_NEWS, text: bar.xmas_text?.trim() || XMAS_NEWS.text }] : [];
+  const news = [...xmas, ...base]
+    .filter((n) => n.text?.trim() && (n.requires !== 'welcome_coupon' || welcomeCoupon))
     .map((n) => ({ ...n, text: n.text.replace('{welcome_coupon}', welcomeCoupon || '') }));
+  if (!news.length) return null;
   const row = news.map((n, i) => (
     <span key={i} className="news-item"><Icon name={n.icon} size={16} /><RichText text={n.text} /></span>
   ));

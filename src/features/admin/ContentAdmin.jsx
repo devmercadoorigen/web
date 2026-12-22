@@ -9,6 +9,7 @@ import { useToast } from '../../components/Toast.jsx';
 import { Field, FormNotice } from '../auth/AuthShell.jsx';
 import { compressImage, newName, uploadPublic } from '../ambassador-panel/images.js';
 import { Modal, Tabs } from './kit.jsx';
+import { XMAS_NEWS } from '../xmas/Christmas.jsx';
 
 function useInvalidate() {
   const qc = useQueryClient();
@@ -242,7 +243,7 @@ function SiteTexts() {
   const [ship, setShip] = useState(null);
   useEffect(() => {
     if (!q.data) return;
-    setSt({ hero: q.data.settings.hero || {}, announcements: q.data.settings.announcements || [], contact: q.data.settings.contact || {}, welcome_coupon: q.data.settings.welcome_coupon || { code: null } });
+    setSt({ hero: q.data.settings.hero || {}, announcements: q.data.settings.announcements || [], contact: q.data.settings.contact || {}, welcome_coupon: q.data.settings.welcome_coupon || { code: null }, announce_bar: { visible: true, xmas: true, xmas_text: '', ...q.data.settings.announce_bar } });
     const sh = q.data.shipping || {};
     setShip({
       free_shipping_threshold: sh.free_shipping_threshold ?? 150000, flat_rate: sh.flat_rate ?? '', rates: Object.entries(sh.base_rates || {}),
@@ -253,7 +254,8 @@ function SiteTexts() {
   if (!st || !ship) return <div className="skeleton" style={{ height: 300 }} />;
 
   const saveSettings = async () => {
-    const rows = Object.entries(st).map(([key, value]) => ({ key, value }));
+    const clean = { ...st, announcements: st.announcements.filter((a) => a.text.trim()) };
+    const rows = Object.entries(clean).map(([key, value]) => ({ key, value }));
     const { error } = await supabase.from('site_settings').upsert(rows, { onConflict: 'key' });
     if (error) return notify(friendlyError(error), 'error');
     invalidate();
@@ -271,6 +273,7 @@ function SiteTexts() {
     notify('Envíos guardados');
   };
   const setH = (k) => (e) => setSt((s) => ({ ...s, hero: { ...s.hero, [k]: e.target.value } }));
+  const setBar = (patch) => setSt((s) => ({ ...s, announce_bar: { ...s.announce_bar, ...patch } }));
   const setC = (k) => (e) => setSt((s) => ({ ...s, contact: { ...s.contact, [k]: e.target.value } }));
 
   return (
@@ -285,7 +288,11 @@ function SiteTexts() {
         <Field id="h-lead" label="Texto de apoyo"><textarea id="h-lead" rows={3} value={st.hero.lead || ''} onChange={setH('lead')} /></Field>
 
         <h2 className="panel-title">Cinta de anuncios</h2>
-        <p className="muted small">Usa **texto** para negrita. Un anuncio con {'{welcome_coupon}'} solo se muestra si hay cupón de bienvenida.</p>
+        <label className="check">
+          <input type="checkbox" checked={st.announce_bar.visible} onChange={(e) => setBar({ visible: e.target.checked })} />
+          <span>Mostrar la cinta de anuncios arriba de la tienda</span>
+        </label>
+        <p className="muted small">Usa **texto** para negrita. Un anuncio con {'{welcome_coupon}'} solo se muestra si hay cupón de bienvenida. Si quitas todos los anuncios, la cinta no se muestra.</p>
         {st.announcements.map((a, i) => (
           <div key={i} className="badge-row">
             <select aria-label="Ícono" value={a.icon} onChange={(e) => setSt((s) => ({ ...s, announcements: s.announcements.map((x, j) => (j === i ? { ...x, icon: e.target.value } : x)) }))}>{ICONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -294,6 +301,15 @@ function SiteTexts() {
           </div>
         ))}
         <button type="button" className="btn btn-outline btn-sm" onClick={() => setSt((s) => ({ ...s, announcements: [...s.announcements, { icon: 'leaf', text: '' }] }))}>Agregar anuncio</button>
+        <label className="check">
+          <input type="checkbox" checked={st.announce_bar.xmas} onChange={(e) => setBar({ xmas: e.target.checked })} />
+          <span>Agregar el anuncio de Navidad al inicio (solo del 15 de noviembre al 6 de enero)</span>
+        </label>
+        {st.announce_bar.xmas && (
+          <Field id="a-xmas" label="Texto del anuncio de Navidad" optional hint={`Vacío = «${XMAS_NEWS.text}»`}>
+            <input id="a-xmas" value={st.announce_bar.xmas_text} placeholder={XMAS_NEWS.text} onChange={(e) => setBar({ xmas_text: e.target.value })} />
+          </Field>
+        )}
 
         <h2 className="panel-title">Cupón de bienvenida (boletín)</h2>
         <Field id="w-code" label="Código" optional hint="Créalo primero en Cupones. Vacío = el boletín no ofrece cupón."><input id="w-code" value={st.welcome_coupon.code || ''} onChange={(e) => setSt((s) => ({ ...s, welcome_coupon: { code: e.target.value.toUpperCase() || null } }))} /></Field>
