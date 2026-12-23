@@ -75,4 +75,10 @@ export function RichText({ text }) {
   );
 }
 
-export const waNumber = (contact) => (contact?.whatsapp || '+57 314 239 8821').replace(/\D/g, '');
+export const waNumber = (contact) => {
+  const n = (contact?.whatsapp || '+57 314 239 8821').replace(/\D/g, '');
+  return n.length === 10 ? `57${n}` : n; // celular escrito sin indicativo
+};
+
+/** Abre el chat con el mismo número que se muestra en el sitio (editable en el admin). */
+export const contactWaLink = (contact, text) => `https://wa.me/${waNumber(contact)}?text=${encodeURIComponent(text)}`;

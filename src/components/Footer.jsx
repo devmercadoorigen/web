@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
-import { useSite } from '../features/site/SiteProvider.jsx';
-import { whatsappLink } from '../lib/format.js';
+import { contactWaLink, useSite } from '../features/site/SiteProvider.jsx';
 import { HashLink } from './HashLink.jsx';
 import { XMAS } from '../features/xmas/Christmas.jsx';
 import { Icon, Tricolor } from './ui.jsx';
@@ -19,6 +18,7 @@ const PAYMENTS = [
 export function Footer() {
   const { contact } = useSite();
   const wa = contact.whatsapp || '+57 314 239 8821';
+  const waLink = contactWaLink(contact, 'Hola, tengo una pregunta sobre Mercado Origen');
   const mail = contact.email || 'mercadoorigen.57@gmail.com';
   return (
     <footer className="foot">
@@ -57,13 +57,13 @@ export function Footer() {
               <li><HashLink to="#faq">Envíos y tiempos</HashLink></li>
               <li><HashLink to="#faq">Cambios y garantía</HashLink></li>
               <li><Link to="/quiero-ser-embajador">Quiero ser embajador</Link></li>
-              <li><a href={whatsappLink('Hola, tengo una pregunta sobre Mercado Origen')} target="_blank" rel="noreferrer">Contáctenos</a></li>
+              <li><a href={waLink} target="_blank" rel="noreferrer">Contáctenos</a></li>
             </ul>
           </div>
           <div>
             <h2 className="foot-h">Contacto</h2>
             <ul className="contact">
-              <li><Icon name="whatsapp" size={16} />{wa}</li>
+              <li><Icon name="whatsapp" size={16} /><a href={waLink} target="_blank" rel="noreferrer" aria-label={`Escribir por WhatsApp al ${wa}`}>{wa}</a></li>
               <li><Icon name="pin" size={16} />Huila, Colombia</li>
               <li className="mail"><a href={`mailto:${mail}`}>{mail}</a></li>
             </ul>

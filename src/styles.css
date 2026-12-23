@@ -460,7 +460,8 @@ nav.main a:hover { color: var(--verde); background: var(--verde-50); }
 .faq { padding-block: var(--sec); background: #fff; }
 .faq-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
 .faq-side { position: sticky; top: 110px; display: grid; gap: 16px; justify-items: start; }
-.help-card { margin-top: 18px; display: flex; gap: 16px; align-items: center; padding: 20px; border-radius: var(--r); background: var(--verde-50); }
+.help-card { margin-top: 18px; display: flex; gap: 16px; align-items: center; padding: 20px; border-radius: var(--r); background: var(--verde-50); color: inherit; text-decoration: none; }
+.help-card:hover strong { text-decoration: underline; }
 .help-card > div { display: grid; gap: 2px; font-size: 15px; color: var(--ink-2); }
 .help-card b { font-size: 17px; color: var(--ink); }
 .help-ico { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: #25D366; color: #fff; flex-shrink: 0; }

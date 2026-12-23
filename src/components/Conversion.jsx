@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { supabase } from '../lib/supabase.js';
 import { friendlyError } from '../lib/errors.js';
 import { useCatalog } from '../features/catalog/CatalogProvider.jsx';
-import { useSite } from '../features/site/SiteProvider.jsx';
+import { contactWaLink, useSite } from '../features/site/SiteProvider.jsx';
 import { magnet, unmagnet } from '../lib/motion.js';
 import { Icon, ProductArt } from './ui.jsx';
 
@@ -26,13 +26,13 @@ export function Faq() {
         <div className="faq-side">
           <span className="kicker" data-anim="up">Antes de comprar</span>
           <h2 data-anim="up">Preguntas frecuentes</h2>
-          <div className="help-card" data-anim="up">
+          <a className="help-card" data-anim="up" href={contactWaLink(contact, 'Hola, tengo una pregunta sobre Mercado Origen')} target="_blank" rel="noreferrer">
             <span className="help-ico"><Icon name="whatsapp" size={26} stroke={1.8} /></span>
             <div>
               <b>¿Otra duda? Te ayudamos</b>
               <span>Escríbenos por WhatsApp al <strong>{contact.whatsapp || '+57 314 239 8821'}</strong></span>
             </div>
-          </div>
+          </a>
         </div>
         <div className="acc">
           {faqs.map((f, i) => (
