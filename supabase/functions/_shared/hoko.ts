@@ -94,14 +94,15 @@ export async function hoko<T = unknown>(sb: SupabaseClient, method: 'GET' | 'POS
   throw new HokoError('La bodega: sesión rechazada.', 401);
 }
 
-export type HokoQuotation = { courier_id: number; courier_name: string; freight: number; days: string; payment: number };
+/** freight = flete final para la tienda (campo `value` de Hoko: ya trae recargos y picking). Hoko no informa días. */
+export type HokoQuotation = { courier_id: number; courier_name: string; freight: number };
 
 /** Transportadoras disponibles para el stock hacia la ciudad (payment 1 = crédito: pagado por la tienda). */
 export async function quotation(sb: SupabaseClient, q: {
   stockIds: string; cityTo: number; payment: 0 | 1; declaredValue: number;
   weight: number; length: number; width: number; height: number;
 }): Promise<HokoQuotation[]> {
-  const data = await hoko<{ quotations?: HokoQuotation[] }>(sb, 'POST', '/member/stock/quotation', {
+  const data = await hoko<{ quotations?: { courier_id: number; courier_name: string; value: number | string }[] }>(sb, 'POST', '/member/stock/quotation', {
     stock_ids: q.stockIds,
     city_to: q.cityTo,
     payment: q.payment,
@@ -111,7 +112,9 @@ export async function quotation(sb: SupabaseClient, q: {
     width: q.width,
     height: q.height,
   });
-  return (data?.quotations ?? []).filter((x) => Number.isFinite(Number(x.freight)));
+  return (data?.quotations ?? [])
+    .map((x) => ({ courier_id: Number(x.courier_id), courier_name: String(x.courier_name ?? ''), freight: Number(x.value) }))
+    .filter((x) => x.courier_id > 0 && x.freight > 0);
 }
 
 /** Copia las ciudades de la bodega en hoko_cities. Devuelve cuántas quedaron. */

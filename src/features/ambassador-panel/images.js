@@ -46,7 +46,10 @@ export async function cropToBlob(src, area, size = 512) {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
-  canvas.getContext('2d').drawImage(img, area.x, area.y, area.width, area.height, 0, 0, size, size);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; // logos con fondo transparente o que no llenan el cuadro
+  ctx.fillRect(0, 0, size, size);
+  ctx.drawImage(img, area.x, area.y, area.width, area.height, 0, 0, size, size);
   return toBlob(canvas, 0.86);
 }
 

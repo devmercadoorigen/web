@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="estilo.css">
+<title>Del pago al despacho: proceso de un pedido</title></head><body>
+<header><img src="../../public/brand/logo-blanco.svg" alt="Mercado Origen"><h1>Del pago al despacho</h1><p>Cómo se confirma, se aprueba y se envía un pedido · Guía para el equipo de Mercado Origen · 23 de diciembre de 2026</p></header>
+<p><b>En resumen:</b> nadie aprueba los pedidos a mano. El pago aprobado por Wompi confirma el pedido, y en más o menos un minuto el sistema crea la orden de envío en la bodega y pide la guía. El equipo solo interviene cuando el pedido aparece marcado como <b>«Revisar»</b>.</p>
+<div class="flow"><div><b>Pendiente de pago</b>El cliente va a pagar</div><div><b>Pagado</b>Wompi aprobó</div><div><b>Preparando</b>Orden creada en la bodega</div><div><b>Enviado</b>La transportadora lo tiene</div><div><b>Entregado</b>El cliente lo recibió</div></div>
+<h2>1. Confirmación del pedido</h2>
+<ol class="steps">
+<li><h3>El cliente finaliza la compra <span class="tag">Automático</span></h3><p>El sistema revisa existencias y calcula precios, descuentos y envío. Crea el pedido como <b>Pendiente de pago</b> y abre Wompi.</p></li>
+<li><h3>Wompi avisa el resultado <span class="tag">Automático</span></h3><p>El sistema comprueba que el aviso venga de Wompi y que el valor pagado sea exactamente el del pedido.</p></li>
+</ol>
+<table><tr><th style="width:30%">Resultado del pago</th><th>Qué pasa con el pedido</th></tr>
+<tr><td><b>Aprobado</b></td><td>Pasa a <b>Pagado</b>: queda confirmado.</td></tr>
+<tr><td><b>Rechazado</b></td><td>Sigue pendiente. El cliente recibe un correo y puede intentar de nuevo.</td></tr>
+<tr><td><b>Sin pago</b></td><td>Se cancela solo después de unas 3 horas.</td></tr></table>
+<h2>2. Qué ocurre al aprobarse el pago</h2>
+<p>Todo sucede en el mismo momento, sin intervención del equipo:</p>
+<ul><li>Se descuentan las unidades vendidas de las existencias.</li><li>Se registra lo que se le debe a cada embajador, ya con la comisión.</li><li>Salen tres correos: confirmación al cliente, aviso de venta a cada embajador y aviso de pedido pagado al administrador.</li><li>El pedido entra a la cola de despacho de la bodega.</li></ul>
+<h2>3. Generación de la orden de envío</h2>
+<ol class="steps">
+<li><h3>Se crea la orden en la bodega <span class="tag">Automático · cada minuto</span></h3><p>Se envían los productos, las cantidades y los datos del cliente. Se cotiza de nuevo y se elige la transportadora más barata. El pedido pasa a <b>Preparando</b>.</p></li>
+<li><h3>Se genera la guía <span class="tag">Automático</span></h3><p>El sistema la pide y consulta cada 2 minutos, hasta por 30 minutos. El flete se descuenta del <b>saldo (wallet) en la bodega</b>. Cuando llega, transportadora y número de guía quedan en el pedido y el cliente los puede ver.</p></li>
+<li><h3>La bodega empaca y entrega a la transportadora <span class="tag m">Bodega</span></h3><p>Al reportarse el movimiento, el pedido pasa a <b>Enviado</b> y el cliente recibe la guía por correo.</p></li>
+<li><h3>La transportadora entrega <span class="tag">Automático</span></h3><p>El pedido pasa a <b>Entregado</b> y el cliente recibe un correo que lo invita a calificar sus productos.</p></li>
+</ol>
+<h2>4. Qué debe hacer el equipo</h2>
+<table><tr><th style="width:24%">Cuándo</th><th>Qué hacer</th></tr>
+<tr><td>Todos los días</td><td>Entrar a <b>Pedidos</b> y filtrar «Para revisar». Entrar a <b>Bodega → Despachos (pedidos)</b> y buscar los que estén en «Error».</td></tr>
+<tr><td>Con frecuencia</td><td>Verificar que haya <b>saldo en la wallet de la bodega</b>. Sin saldo no se generan guías.</td></tr>
+<tr><td>Cuando algo falla</td><td>Corregir la causa, abrir el pedido y pulsar <b>Reintentar ahora</b>. Al terminar, <b>Marcar revisado</b>.</td></tr></table>
+<h2>5. Problemas frecuentes</h2>
+<p>El sistema reintenta varias veces por su cuenta, durante cerca de una hora. Si no lo logra, deja el despacho en «Error» y marca el pedido para revisar, con el motivo.</p>
+<table><tr><th style="width:38%">Mensaje o motivo</th><th>Solución</th></tr>
+<tr><td>Sin saldo, o la bodega no generó la guía</td><td>Recargar la wallet, revisar la orden en el panel de la bodega y reintentar.</td></tr>
+<tr><td>No se encontró la ciudad</td><td>Confirmar la dirección con el cliente. La dirección de un pedido no se edita desde el panel: pedir apoyo técnico antes de reintentar.</td></tr>
+<tr><td>El producto no existe o no tiene stock en la bodega</td><td>Pedir al embajador que envíe la mercancía y esperar a que la bodega la registre. Luego reintentar.</td></tr>
+<tr><td>Pagado sin existencias suficientes</td><td>Hablar con el cliente: esperar la reposición o reembolsar.</td></tr>
+<tr><td>El valor pagado no coincide, o hay un segundo pago</td><td>Comparar con el panel de Wompi antes de despachar o reembolsar.</td></tr>
+<tr><td>Novedad, siniestro o devolución</td><td>Gestionarlo en el panel de la bodega y avisar al cliente.</td></tr></table>
+<h2>6. Cancelaciones y reembolsos</h2>
+<ol class="steps">
+<li><h3>Hacer primero el reembolso en Wompi <span class="tag m">Equipo</span></h3><p>El panel de Mercado Origen no devuelve dinero: solo registra el cambio.</p></li>
+<li><h3>Cambiar el estado del pedido <span class="tag m">Equipo</span></h3><p>En <b>Seguimiento → Cambiar estado</b>, elegir <b>Cancelado</b> o <b>Reembolsado</b>. El sistema devuelve las existencias, pide a la bodega cancelar la orden si aún no ha terminado y avisa al cliente. Si el paquete ya salió, confirmar con la bodega.</p></li>
+</ol>
+<h2>7. Productos que no están en la bodega</h2>
+<p>Hoy todos los productos publicados se manejan desde la bodega. Si alguno se vendiera directamente desde el taller del embajador, ese pedido es <b>manual</b>:</p>
+<ol><li>Recoger el producto y marcarlo <b>Recibido</b> en el pedido. Cuando todo ha llegado, pasa a <b>Consolidado en el Huila</b>.</li><li>Contratar el envío y escribir la transportadora y la guía en <b>Envío → Editar</b>.</li><li>Después, cambiar el estado a <b>Enviado</b>; así el correo al cliente sale con la guía. Al recibirlo, cambiarlo a <b>Entregado</b>.</li></ol>
+<p>Si un pedido mezcla ambos casos, la bodega despacha solo lo suyo y el estado también lo cambia el equipo.</p>
+<div class="box"><h3>Pedidos de prueba</h3><p>Los pagados con Wompi en modo prueba no se envían a la bodega. El botón «Mandar a la bodega igual» crea una orden real y cobra el flete.</p></div>
+</body></html>

@@ -17,7 +17,6 @@ import { KitCard } from '../../components/Kits.jsx';
 import { track } from '../recommendations/track.js';
 import { trackViewItem } from '../../lib/analytics.js';
 import { useRecommendations } from '../recommendations/useRecommendations.js';
-import { UpsellRow, useCompleteBox } from '../recommendations/CompleteBox.jsx';
 
 export function Stars({ value, count, size = 'md' }) {
   const v = Math.round(Number(value) * 2) / 2;
@@ -114,7 +113,6 @@ export default function ProductPage() {
 
   // Relacionados: co-compra + mismo tipo/embajador/zona + gustos del visitante.
   const recs = useRecommendations({ product_id: raw?.id }, { limit: 4, enabled: !!raw });
-  const box = useCompleteBox({ limit: 3, enabled: lines.length > 0 });
   const inKits = useMemo(() => (p ? allKits.filter((k) => k.available && k.items.includes(p.id)) : []), [allKits, p]);
 
   const localRelated = useMemo(() => {
@@ -144,6 +142,7 @@ export default function ProductPage() {
   const imgs = [...(raw.images || [])].sort((a, b) => a.sort_order - b.sort_order);
   const variant = p.variants.find((v) => v.id === variantId);
   const needsVariant = p.variants.length > 0;
+  const weight = Number(variant?.attributes?.weight_g) || raw.weight_grams;
   const price = variant ? variant.price : p.price;
   const stock = variant ? variant.stock : needsVariant ? p.variants.reduce((s, v) => s + v.stock, 0) : p.stock;
   const amb = raw.ambassador;
@@ -241,7 +240,7 @@ export default function ProductPage() {
               </button>
             </div>
             <ul className="pdp-promise">
-              <li><Icon name="truck" size={18} />Envío gratis desde $150.000 · una sola caja desde el Huila</li>
+              <li><Icon name="truck" size={18} />Una sola caja desde el Huila · el envío se calcula al pagar</li>
               <li><Icon name="lock" size={18} />Pago seguro con PSE, Nequi, Daviplata o tarjeta</li>
             </ul>
             {p.ageRestricted && <p className="legal-note">Producto para mayores de 18 años. El exceso de alcohol es perjudicial para la salud. Prohíbese el expendio de bebidas embriagantes a menores de edad.</p>}
@@ -264,7 +263,7 @@ export default function ProductPage() {
             <div className="pdp-desc">{raw.description}</div>
             <dl className="kv pdp-specs">
               <dt>Categoría</dt><dd><Link className="link" to={`/categoria/${raw.category.slug}`}>{raw.category.name}</Link></dd>
-              {raw.weight_grams && (<><dt>Peso</dt><dd>{raw.weight_grams >= 1000 ? `${raw.weight_grams / 1000} kg` : `${raw.weight_grams} g`}</dd></>)}
+              {weight > 0 && (<><dt>Peso</dt><dd>{weight >= 1000 ? `${weight / 1000} kg` : `${weight} g`}</dd></>)}
               <dt>Origen</dt><dd>{amb.municipality.name}, Huila</dd>
             </dl>
           </section>
@@ -291,16 +290,6 @@ export default function ProductPage() {
             </ul>
           )}
         </section>
-
-        {lines.length > 0 && box.missing > 0 && box.items.length > 0 && (
-          <section className="pdp-section">
-            <div className="panel upsell-panel pdp-complete">
-              <h2 className="panel-title">{box.title}</h2>
-              <p className="muted small">Te faltan {money(box.missing)} para el envío gratis.</p>
-              <div className="upsell-list">{box.items.map((x) => <UpsellRow key={x.id} p={x} missing={box.missing} />)}</div>
-            </div>
-          </section>
-        )}
 
         {related.length > 0 && (
           <section className="pdp-section">

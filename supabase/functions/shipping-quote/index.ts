@@ -50,16 +50,17 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'test') {
-      const { data: set } = await sb.from('shipping_settings').select('hoko_stock_id, box_weight_g, hoko_extra').maybeSingle();
-      if (!set?.hoko_stock_id) return fail(req, 'Primero guarda el ID del stock de la bodega.');
+      const { data: set } = await sb.from('shipping_settings').select('box_weight_g, hoko_extra').maybeSingle();
+      const { data: item } = await sb.from('hoko_items').select('hoko_stock_id').not('hoko_stock_id', 'is', null).order('hoko_stock_id').limit(1).maybeSingle();
+      if (!item) return fail(req, 'Todavía no hay productos creados en la bodega para cotizar.');
       const city = String(body.city ?? ''), department = String(body.department ?? '');
       const { data: cityId } = await sb.rpc('hoko_find_city', { p_city: city, p_department: department });
       if (!cityId) return fail(req, `No encontramos «${city}» en ${department || 'Colombia'} entre las ciudades de la bodega. ¿Ya las sincronizaste?`);
       const weight_g = Math.max(1, Number(body.weight_g) || 1000);
-      const box = boxFor({ weight_g, volume_cm3: weight_g * 2, declared_value: 0 }, set.box_weight_g ?? 300);
+      const box = boxFor({ weight_g, volume_cm3: weight_g * 2, declared_value: 0 }, set?.box_weight_g ?? 300);
       const declared = Math.max(10000, Number(body.declared_value) || 100000);
-      const options = await quotation(sb, { stockIds: String(set.hoko_stock_id), cityTo: cityId, payment: 1, declaredValue: declared, ...box });
-      return json(req, { city_id: cityId, box, declared_value: declared, extra: set.hoko_extra ?? 0, options });
+      const options = await quotation(sb, { stockIds: String(item.hoko_stock_id), cityTo: cityId, payment: 1, declaredValue: declared, ...box });
+      return json(req, { city_id: cityId, box, declared_value: declared, extra: set?.hoko_extra ?? 0, options });
     }
   } catch (e) {
     console.error(`shipping-quote ${action}`, e);

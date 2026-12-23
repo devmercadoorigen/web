@@ -51,22 +51,26 @@ export function AuthProvider({ children }) {
     if (error) throw error;
   }, []);
 
-  /** Registro con consentimiento de datos (Ley 1581): el trigger guarda la fecha. */
-  const signUp = useCallback(async ({ email, password, fullName, phone, marketing }) => {
+  /**
+   * Registro con consentimiento de datos (Ley 1581): el trigger guarda la fecha.
+   * Con `ambassador` (datos de la marca) la base crea el embajador al confirmar el correo.
+   * `exists`: el correo ya tenía cuenta (Supabase no lo dice con un error, sino sin identidades).
+   */
+  const signUp = useCallback(async ({ email, password, fullName, phone, marketing, ambassador }) => {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: {
-        emailRedirectTo: `${origin()}/cuenta?bienvenida=1`,
-        data: { full_name: fullName.trim(), phone: phone?.trim() || null, marketing_opt_in: !!marketing, data_policy_accepted: true },
+        emailRedirectTo: `${origin()}${ambassador ? '/panel' : '/cuenta?bienvenida=1'}`,
+        data: { full_name: fullName.trim(), phone: phone?.trim() || null, marketing_opt_in: !!marketing, data_policy_accepted: true, ...(ambassador ? { ambassador } : {}) },
       },
     });
     if (error) throw error;
-    return { needsConfirmation: !data.session };
+    return { needsConfirmation: !data.session, exists: !data.session && data.user?.identities?.length === 0 };
   }, []);
 
-  const resendConfirmation = useCallback(async (email) => {
-    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${origin()}/cuenta?bienvenida=1` } });
+  const resendConfirmation = useCallback(async (email, next = '/cuenta?bienvenida=1') => {
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${origin()}${next}` } });
     if (error) throw error;
   }, []);
 

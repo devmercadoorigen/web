@@ -23,14 +23,17 @@ export function RequireRole({ roles, children }) {
   const { role, profileLoading } = useAuth();
   if (profileLoading) return <PageLoader />;
   if (!roles.includes(role)) {
+    const canJoin = role === 'cliente' && roles.includes('embajador');
     return (
       <section className="page-state">
         <div className="wrap">
           <div className="empty">
             <Icon name="lock" size={40} stroke={1.6} />
-            <b>Esta sección no está disponible para tu cuenta</b>
-            <p>Si eres embajador y no ves tu panel, escríbenos y lo activamos.</p>
-            <Link className="btn btn-green" to="/cuenta">Ir a mi cuenta</Link>
+            <b>{canJoin ? 'Tu cuenta todavía no es de embajador' : 'Esta sección no está disponible para tu cuenta'}</b>
+            {canJoin && <p>Completa los datos de tu marca y abre tu panel de una vez.</p>}
+            {canJoin
+              ? <Link className="btn btn-green" to="/quiero-ser-embajador">Crear mi cuenta de embajador</Link>
+              : <Link className="btn btn-green" to="/cuenta">Ir a mi cuenta</Link>}
           </div>
         </div>
       </section>

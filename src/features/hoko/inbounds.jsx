@@ -78,8 +78,19 @@ export async function hokoInventory(body) {
 
 export const inboundName = (r) => (r.variant?.name ? `${r.product?.name ?? r.snapshot?.product?.name} · ${r.variant.name}` : r.product?.name ?? r.snapshot?.product?.name);
 
-/** Tarjeta de una remisión con su estado, cantidades y alertas. `actions` va a la derecha. */
-export function InboundCard({ r, actions, showAmbassador = false, alertActions }) {
+/** Correo de soporte para las novedades (se edita en Admin · Contenido). */
+export const supportEmail = (contact) => contact?.email || 'mercadoorigen.57@gmail.com';
+
+/** Enlace para escribir por una novedad, con el asunto y el mensaje ya empezados. */
+const inboundMailto = (mail, r) => {
+  const subject = `Novedad remisión ${r.code}`;
+  const body = `Hola, escribo por la novedad de la remisión ${r.code} (${inboundName(r)}, ${r.quantity} unidades).\r\n\r\nQué pasó:\r\n\r\nAdjunto los soportes (fotos, guía de la transportadora, etc.).`;
+  return `mailto:${mail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+};
+
+/** Tarjeta de una remisión con su estado, cantidades y alertas. `actions` va a la derecha.
+ *  Con `mail` se invita a responder la novedad por correo (panel del embajador). */
+export function InboundCard({ r, actions, showAmbassador = false, alertActions, mail }) {
   const s = INBOUND_STATUS[r.status];
   const open = r.alerts.filter((a) => !a.resolved_at);
   const closed = r.alerts.filter((a) => a.resolved_at);
@@ -120,6 +131,11 @@ export function InboundCard({ r, actions, showAmbassador = false, alertActions }
           </div>
         </div>
       ))}
+      {mail && r.status === 'con_novedad' && (
+        <p className="muted small">
+          Escríbenos a <a className="link" href={inboundMailto(mail, r)}>{mail}</a> con el asunto «Novedad remisión {r.code}» y adjunta los soportes: fotos, guía de la transportadora, etc.
+        </p>
+      )}
       {closed.length > 0 && (
         <details className="inb-closed">
           <summary>{closed.length} {closed.length === 1 ? 'novedad resuelta' : 'novedades resueltas'}</summary>

@@ -171,6 +171,11 @@ a.kit-stage { text-decoration: none; }
 .reviews { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .reviews li { padding: 16px 18px; border-radius: 18px; background: #fff; box-shadow: var(--sh-1); display: grid; gap: 6px; }
 .reviews li > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.testi { padding-block: var(--sec); background: var(--bg-2); }
+.testi .reviews { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin-bottom: 32px; }
+.testi .reviews li { align-content: start; padding: 22px 24px; }
+.testi .reviews p { margin: 0; overflow-wrap: anywhere; }
+.testi-cta { display: flex; flex-wrap: wrap; gap: 12px; }
 .review-form { gap: 12px; background: var(--ocre-50); box-shadow: none; }
 .star-pick { display: flex; gap: 4px; }
 .star-pick button { width: 48px; height: 48px; border: 0; border-radius: 12px; background: #fff; font-size: 28px; color: #D8D2C2; line-height: 1; transition: transform 0.2s, color 0.2s; }
@@ -183,10 +188,9 @@ a.kit-stage { text-decoration: none; }
 /* Página de embajador: cabecera con foto del territorio, ficha y relato en capítulos */
 .amb-page { padding-bottom: var(--sec); }
 .amb-hero {
-  --amb-bg: linear-gradient(120deg, var(--verde-800), var(--verde) 55%, var(--cielo));
   position: relative; isolation: isolate; display: flex; align-items: flex-end;
   min-height: clamp(340px, 38vw, 470px); color: #fff;
-  background: var(--verde-800) var(--amb-bg) center 62% / cover no-repeat;
+  background: linear-gradient(120deg, var(--verde-800), var(--verde) 55%, var(--cielo));
 }
 .amb-hero::before {
   content: ''; position: absolute; inset: 0; z-index: -1;
@@ -195,6 +199,7 @@ a.kit-stage { text-decoration: none; }
     linear-gradient(180deg, rgba(4, 30, 15, 0) 30%, rgba(4, 30, 15, 0.86) 100%),
     linear-gradient(90deg, rgba(4, 30, 15, 0.5) 0%, rgba(4, 30, 15, 0) 65%);
 }
+.amb-hero .covers { z-index: -2; }
 .amb-hero-in { width: 100%; display: grid; align-content: space-between; gap: 28px; min-height: inherit; padding-top: 22px; padding-bottom: clamp(28px, 4vw, 44px); }
 .amb-hero .crumbs { margin: 0; color: rgba(255, 255, 255, 0.62); }
 .amb-hero .crumbs a { color: rgba(255, 255, 255, 0.88); }
@@ -211,6 +216,7 @@ a.kit-stage { text-decoration: none; }
 .amb-tag { justify-self: start; padding: 5px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(6px); font-size: 12.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 .amb-id-copy h1 { font-size: clamp(36px, 5.6vw, 72px); line-height: 0.98; letter-spacing: -0.035em; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.25); overflow-wrap: anywhere; }
 .amb-where { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-weight: 800; color: rgba(255, 255, 255, 0.92); }
+.amb-where b { font-size: clamp(18px, 1.8vw, 22px); font-weight: 900; color: #fff; }
 .amb-where a { color: var(--ocre); text-decoration: none; border-bottom: 2px solid rgba(242, 183, 5, 0.45); transition: border-color 0.2s; }
 .amb-where a:hover { border-color: var(--ocre); }
 
@@ -313,6 +319,8 @@ a.kit-stage { text-decoration: none; }
 .join-list div { display: grid; gap: 2px; }
 .join-list span { color: var(--ink-2); font-size: 14.5px; }
 .join-card { padding: clamp(22px, 3vw, 34px); }
+.join-sub { margin: 10px 0 -4px; font-size: 18px; }
+.join-mail { overflow-wrap: anywhere; }
 .join-sent { display: grid; gap: 14px; justify-items: start; }
 .join-sent .result-ico { background: var(--verde); color: #fff; width: 64px; height: 64px; border-radius: 22px; display: grid; place-items: center; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }

@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase.js';
 import { useTitle } from '../../lib/useTitle.js';
 import { Icon } from '../../components/ui.jsx';
+import { CoverSlideshow } from '../../components/CoverSlideshow.jsx';
+import { YouTubeVideo } from '../../components/YouTubeVideo.jsx';
 import { ProductCard } from '../catalog/Catalog.jsx';
 import { useCatalog } from '../catalog/CatalogProvider.jsx';
 import { useSite } from '../site/SiteProvider.jsx';
@@ -83,7 +85,7 @@ export function AmbassadorPage() {
     queryKey: ['ambassador-page', slug],
     queryFn: async () => {
       const { data, error } = await supabase.from('ambassadors')
-        .select('id, slug, code, brand_name, initials, avatar_url, banner_url, short_description, story_origin, story_present, story_future, instagram, facebook, website, whatsapp, rating_avg, rating_count, sales_count, joined_at, municipality_id, badges:ambassador_badges (label, type, year, sort_order)')
+        .select('id, slug, code, brand_name, initials, avatar_url, banner_url, cover_urls, video_url, short_description, story_origin, story_present, story_future, instagram, facebook, website, whatsapp, rating_avg, rating_count, sales_count, joined_at, municipality_id, badges:ambassador_badges (label, type, year, sort_order)')
         .eq('slug', slug).maybeSingle();
       if (error) throw error;
       return data;
@@ -123,24 +125,25 @@ export function AmbassadorPage() {
   const badges = [...a.badges].sort((x, y) => x.sort_order - y.sort_order);
   const story = [['Cómo empezó', a.story_origin], ['Hoy', a.story_present], ['Lo que sueña', a.story_future]].filter(([, t]) => t?.trim());
   const wa = a.whatsapp?.replace(/\D/g, '');
-  const banner = a.banner_url || zone?.image_url;
+  const covers = a.cover_urls.length ? a.cover_urls : [zone?.image_url].filter(Boolean);
   const since = a.joined_at ? new Date(`${a.joined_at}T12:00:00`).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }) : '';
   const quote = pullQuote(story[0]?.[1]);
   const photo = mine.find((p) => p.image);
 
   return (
     <div className="amb-page">
-      <header className="amb-hero" style={banner ? { '--amb-bg': `url(${banner})` } : undefined}>
+      <header className="amb-hero">
+        <CoverSlideshow key={a.id} images={covers} />
         <div className="wrap amb-hero-in">
           <nav className="crumbs" aria-label="Ruta"><Link to="/">Inicio</Link><span>/</span><Link to="/embajadores">Embajadores</Link><span>/</span><span aria-current="page">{a.brand_name}</span></nav>
           <div className="amb-id">
-            {a.avatar_url ? <img className="amb-photo" src={a.avatar_url} alt={`Foto de ${a.brand_name}`} width="140" height="140" />
+            {a.avatar_url ? <img className="amb-photo" src={a.avatar_url} alt={`Logo de ${a.brand_name}`} width="140" height="140" />
               : <span className="amb-photo" style={{ background: zone?.fill_color, color: zone?.label_color }} aria-hidden="true">{a.initials}</span>}
             <div className="amb-id-copy">
               <span className="amb-tag">Embajador · Zona {zone?.name}</span>
               <h1>{a.brand_name}</h1>
               <p className="amb-where">
-                <Icon name="pin" size={16} stroke={2.4} />{town}
+                <Icon name="pin" size={20} stroke={2.4} /><b>Produce en {town}, Huila</b>
                 <span aria-hidden="true">·</span>
                 <Link to={`/zona/${zone?.slug}`}>Ver la Zona {zone?.name}</Link>
               </p>
@@ -171,6 +174,13 @@ export function AmbassadorPage() {
             {since && <div><dt>Con nosotros desde</dt><dd className="amb-since">{since}</dd></div>}
           </dl>
         </div>
+
+        {a.video_url && (
+          <section className="pdp-section" aria-labelledby="amb-video">
+            <h2 id="amb-video">Conoce a {a.brand_name}</h2>
+            <YouTubeVideo key={a.video_url} url={a.video_url} title={`Presentación de ${a.brand_name}`} />
+          </section>
+        )}
 
         <section className="pdp-section" aria-labelledby="amb-prods">
           <div className="pdp-section-head">

@@ -9,6 +9,7 @@ import { Icon } from '../../components/ui.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { Field, FormNotice } from '../auth/AuthShell.jsx';
 import { compressImage, newName, uploadPublic } from '../ambassador-panel/images.js';
+import { parseYouTube } from '../../lib/youtube.js';
 import { DataTable, Tabs, useServerTable } from './kit.jsx';
 import { TERMS_VERSION } from '../../content/terms.js';
 
@@ -83,7 +84,7 @@ export function AmbassadorsList() {
 /* ------------------------------------------------------------ Ficha */
 const EMPTY = {
   brand_name: '', municipality_id: '', status: 'activo', short_description: '', story_origin: '', story_present: '', story_future: '',
-  instagram: '', facebook: '', website: '', whatsapp: '', avatar_url: '', banner_url: '',
+  instagram: '', facebook: '', website: '', whatsapp: '', avatar_url: '', banner_url: '', video_url: '',
 };
 const EMPTY_PRIV = { id_type: '', id_number: '', legal_name: '', email: '', phone: '', commission_rate: '', notes: '', bank: { banco: '', tipo_cuenta: '', numero: '', titular: '', documento_titular: '' } };
 
@@ -108,7 +109,7 @@ export function AmbassadorAdmin() {
     enabled: !isNew,
     queryFn: async () => {
       const [a, s, r] = await Promise.all([
-        supabase.from('ambassadors').select('*, private:ambassador_private (*), badges:ambassador_badges (*), profile:profiles (id, email, full_name, is_active, terms:terms_acceptances (terms_version, accepted_at, user_agent))').eq('id', id).maybeSingle(),
+        supabase.from('ambassadors').select('*, private:ambassador_private (*), documents:ambassador_documents (*), badges:ambassador_badges (*), profile:profiles (id, email, full_name, is_active, terms:terms_acceptances (terms_version, accepted_at, user_agent))').eq('id', id).maybeSingle(),
         supabase.rpc('admin_ambassador_stats', { p_ambassador_id: id }),
         supabase.from('reviews').select('id, rating, comment, is_visible, created_at, product:products (name)').eq('ambassador_id', id).order('created_at', { ascending: false }).limit(10),
       ]);
@@ -141,7 +142,7 @@ export function AmbassadorAdmin() {
       const { blob } = await compressImage(file, { max: kind === 'avatar' ? 600 : 1600 });
       const url = await uploadPublic('avatars', `admin/${id || 'nuevo'}/${newName(blob, `-${kind}`)}`, blob);
       setF((s) => ({ ...s, [`${kind}_url`]: url }));
-      notify(kind === 'avatar' ? 'Foto lista: guarda para aplicarla' : 'Portada lista: guarda para aplicarla');
+      notify(kind === 'avatar' ? 'Logo listo: guarda para aplicarlo' : 'Portada lista: guarda para aplicarla');
     } catch (e) {
       notify(e.message, 'error');
     }
@@ -152,9 +153,12 @@ export function AmbassadorAdmin() {
     setGeneral('');
     if (f.brand_name.trim().length < 2) return setGeneral('Escribe el nombre comercial.');
     if (!f.municipality_id) return setGeneral('Elige el municipio.');
+    const video = parseYouTube(f.video_url);
+    if (f.video_url.trim() && !video) return setGeneral('El enlace del video no es de YouTube.');
     setBusy(true);
     try {
       const row = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, typeof v === 'string' ? v.trim() || null : v]));
+      row.video_url = video?.url ?? null;
       let ambId = id;
       if (isNew) {
         const { data, error } = await supabase.from('ambassadors').insert(row).select('id').single();
@@ -198,6 +202,12 @@ export function AmbassadorAdmin() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const openDoc = async (path) => {
+    const { data, error } = await supabase.storage.from('ambassador-docs').createSignedUrl(path, 60);
+    if (error) return notify(friendlyError(error), 'error');
+    window.open(data.signedUrl, '_blank', 'noopener');
   };
 
   const toggleReview = async (r) => {
@@ -250,13 +260,14 @@ export function AmbassadorAdmin() {
             <Field id="am-short" label="Frase corta" hint={`${f.short_description.length}/280`}><input id="am-short" value={f.short_description} maxLength={280} onChange={set('short_description')} /></Field>
           </div>
           <div className="form-2">
-            <div className="field"><span className="field-label">Foto de perfil</span>
-              <label className="upload-btn">{f.avatar_url ? <img src={f.avatar_url} alt="" className="round" width="56" height="56" /> : <Icon name="user" size={22} />}<span>Subir foto</span><input type="file" accept="image/*" hidden onChange={(e) => upload('avatar', e.target.files[0])} /></label>
+            <div className="field"><span className="field-label">Logo (foto de perfil)</span>
+              <label className="upload-btn">{f.avatar_url ? <img src={f.avatar_url} alt="" className="round" width="56" height="56" /> : <Icon name="user" size={22} />}<span>Subir logo</span><input type="file" accept="image/*" hidden onChange={(e) => upload('avatar', e.target.files[0])} /></label>
             </div>
-            <div className="field"><span className="field-label">Portada</span>
+            <div className="field"><span className="field-label">Portada principal</span>
               <label className="upload-btn">{f.banner_url ? <img src={f.banner_url} alt="" width="96" height="40" /> : <Icon name="mountain" size={22} />}<span>Subir portada</span><input type="file" accept="image/*" hidden onChange={(e) => upload('banner', e.target.files[0])} /></label>
             </div>
           </div>
+          <Field id="am-video" label="Video de presentación (YouTube)"><input id="am-video" type="url" placeholder="https://youtu.be/…" value={f.video_url} onChange={set('video_url')} /></Field>
           <Field id="am-o" label="Inicios"><textarea id="am-o" rows={4} value={f.story_origin} onChange={set('story_origin')} /></Field>
           <Field id="am-p" label="Presente"><textarea id="am-p" rows={4} value={f.story_present} onChange={set('story_present')} /></Field>
           <Field id="am-f" label="Futuro"><textarea id="am-f" rows={3} value={f.story_future} onChange={set('story_future')} /></Field>
@@ -281,7 +292,7 @@ export function AmbassadorAdmin() {
         </section>
 
         <section className="panel form" hidden={tab !== 'privado'}>
-          <p className="notice notice-mute"><Icon name="lock" size={18} />Solo los administradores ven estos datos. El embajador ve sus datos bancarios, pero no puede cambiarlos. La comisión sale de la tabla por rangos de precio, igual para todos.</p>
+          <p className="notice notice-mute"><Icon name="lock" size={18} />Solo los administradores ven estos datos. El embajador registra su cuenta para pagos y sus documentos desde Mi perfil. La comisión sale de la tabla por rangos de precio, igual para todos.</p>
           <div className="form-2">
             <Field id="pv-legal" label="Razón social o nombre legal"><input id="pv-legal" value={pv.legal_name} onChange={setP('legal_name')} /></Field>
             <div className="field-pair">
@@ -294,11 +305,28 @@ export function AmbassadorAdmin() {
           <h2 className="panel-title">Cuenta para pagos</h2>
           <div className="form-2">
             <Field id="bk-banco" label="Banco o billetera"><input id="bk-banco" value={pv.bank.banco} onChange={setB('banco')} placeholder="Bancolombia, Nequi…" /></Field>
-            <Field id="bk-tipo" label="Tipo de cuenta"><select id="bk-tipo" value={pv.bank.tipo_cuenta} onChange={setB('tipo_cuenta')}><option value="">—</option><option>Ahorros</option><option>Corriente</option><option>Billetera digital</option></select></Field>
-            <Field id="bk-num" label="Número"><input id="bk-num" inputMode="numeric" value={pv.bank.numero} onChange={setB('numero')} /></Field>
+            <Field id="bk-tipo" label="Tipo de cuenta"><select id="bk-tipo" value={pv.bank.tipo_cuenta} onChange={setB('tipo_cuenta')}><option value="">—</option><option>Ahorros</option><option>Corriente</option><option>Billetera digital</option><option>Llave</option></select></Field>
+            <Field id="bk-num" label="Número o llave"><input id="bk-num" value={pv.bank.numero} onChange={setB('numero')} /></Field>
             <Field id="bk-tit" label="Titular"><input id="bk-tit" value={pv.bank.titular} onChange={setB('titular')} /></Field>
             <Field id="bk-doc" label="Documento del titular"><input id="bk-doc" inputMode="numeric" value={pv.bank.documento_titular} onChange={setB('documento_titular')} /></Field>
           </div>
+          {!isNew && (
+            <>
+              <h2 className="panel-title">Documentos</h2>
+              <ul className="review-list">
+                {[['camara_comercio', 'Certificado de Cámara de Comercio'], ['rut', 'RUT']].map(([kind, label]) => {
+                  const d = a?.documents?.find((x) => x.kind === kind);
+                  return (
+                    <li key={kind}>
+                      <b>{label}</b>{' '}
+                      {d ? <span className="muted small">Subido el {longDate(d.uploaded_at)}{d.issued_at && ` · expedido el ${longDate(`${d.issued_at}T12:00:00`)}`} · <button type="button" className="link-btn" onClick={() => openDoc(d.path)}>Ver</button></span>
+                        : <span className="pill pill-mute">Pendiente</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
           <Field id="pv-notes" label="Notas internas" optional><textarea id="pv-notes" rows={3} value={pv.notes} onChange={setP('notes')} /></Field>
           {a?.private?.media_sources?.logo && (
             <p className="small">Material enviado en la inscripción: <a className="link" href={a.private.media_sources.logo} target="_blank" rel="noreferrer">logo</a>
@@ -357,14 +385,14 @@ export function AmbassadorAdmin() {
 }
 
 /* ------------------------------------------------------------ Solicitudes */
-const APP_STATUS = { nueva: ['Nueva', 'ocre'], en_revision: ['En revisión', 'cielo'], aprobada: ['Aprobada', 'verde'], rechazada: ['Rechazada', 'mute'] };
+const APP_STATUS = { nueva: ['Nueva', 'ocre'], en_revision: ['En revisión', 'cielo'], aprobada: ['Registrados', 'verde'], rechazada: ['Rechazada', 'mute'] };
 
 export function ApplicationsPage() {
   useTitle('Solicitudes de embajador');
   const { notify } = useToast();
   const qc = useQueryClient();
   const lk = useLookups();
-  const [tab, setTab] = useState('nueva');
+  const [picked, setTab] = useState(null);
   const [approving, setApproving] = useState(null);
 
   const q = useQuery({
@@ -378,6 +406,8 @@ export function ApplicationsPage() {
     },
   });
   const counts = (q.data || []).reduce((m, a) => ({ ...m, [a.status]: (m[a.status] || 0) + 1 }), {});
+  // Hoy todos entran directo como registrados; las demás pestañas son solicitudes anteriores al registro abierto.
+  const tab = picked ?? (counts.nueva ? 'nueva' : 'aprobada');
   const list = (q.data || []).filter((a) => a.status === tab);
 
   const setStatus = async (app, status) => {
@@ -407,7 +437,7 @@ export function ApplicationsPage() {
 
   return (
     <div className="pn-stack">
-      <header className="pn-head"><h1>Solicitudes</h1><p className="muted">Formulario “Quiero ser embajador”.</p></header>
+      <header className="pn-head"><h1>Solicitudes</h1><p className="muted">Registros de “Quiero ser embajador”. La cuenta se activa sola al registrarse, sin aprobación.</p></header>
       <Tabs tabs={Object.entries(APP_STATUS).map(([v, [l]]) => [v, l, counts[v]])} value={tab} onChange={setTab} />
       {q.isLoading ? <div className="skeleton" style={{ height: 200 }} /> : !list.length ? <p className="dt-empty">No hay solicitudes en este estado.</p> : (
         <ul className="prep-list">

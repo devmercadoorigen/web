@@ -7,6 +7,16 @@ import { useSite } from '../features/site/SiteProvider.jsx';
 import { magnet, unmagnet } from '../lib/motion.js';
 import { Icon, ProductArt } from './ui.jsx';
 
+/** Respuesta con el correo y «términos y condiciones» convertidos en enlaces. */
+function Answer({ text }) {
+  return text.split(/([\w.+-]+@[\w-]+(?:\.[\w-]+)+|términos y condiciones)/i).map((part, i) => {
+    if (i % 2 === 0) return part;
+    return part.includes('@')
+      ? <a key={i} className="link" href={`mailto:${part}`}>{part}</a>
+      : <Link key={i} className="link" to="/terminos-y-condiciones">{part}</Link>;
+  });
+}
+
 export function Faq() {
   const [open, setOpen] = useState(0);
   const { faqs, contact } = useSite();
@@ -30,7 +40,7 @@ export function Faq() {
               <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
                 {f.question}<span className="acc-ico" aria-hidden="true" />
               </button>
-              <div className="acc-panel"><div><p>{f.answer}</p></div></div>
+              <div className="acc-panel"><div><p><Answer text={f.answer} /></p></div></div>
             </div>
           ))}
         </div>

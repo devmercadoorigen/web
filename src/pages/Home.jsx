@@ -6,6 +6,7 @@ import { Territory } from '../features/territory/Territory.jsx';
 import { Kits, Steps } from '../components/Kits.jsx';
 import { Ambassadors, Culture } from '../components/Story.jsx';
 import { Faq, Newsletter } from '../components/Conversion.jsx';
+import { Testimonials } from '../components/Testimonials.jsx';
 import { Icon } from '../components/ui.jsx';
 import { useCatalog } from '../features/catalog/CatalogProvider.jsx';
 import { useSite } from '../features/site/SiteProvider.jsx';
@@ -49,6 +50,7 @@ function Sections({ filter, setFilter }) {
       <Steps />
       <Ambassadors />
       <Culture />
+      <Testimonials />
       <Faq />
       <Newsletter />
     </>

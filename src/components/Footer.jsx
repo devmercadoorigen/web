@@ -24,13 +24,16 @@ export function Footer() {
     <footer className="foot">
       <Tricolor />
       <div className="wrap">
-        <section className="foot-ally" aria-label="Aliado institucional">
+        <section className="foot-ally" aria-label="Aliados institucionales">
           <div className="foot-ally-copy">
             <span className="foot-ally-kicker">Con el apoyo de</span>
-            <p>Promovemos la cultura, el agro y el emprendimiento del Huila de la mano de la <b>Gobernación del Huila</b>.</p>
+            <p>Promovemos la cultura, el agro y el emprendimiento del Huila de la mano de la <b>Gobernación del Huila</b> y la <b>Alcaldía de Neiva</b>.</p>
           </div>
+          <div className="foot-ally-logos">
           <img className="foot-ally-logo" src="/img/gobernacion.webp" srcSet="/img/gobernacion-320.webp 320w, /img/gobernacion.webp 1920w"
             sizes="(max-width: 700px) 86vw, 460px" alt="Gobernación del Huila" width="1920" height="695" loading="lazy" />
+          <img className="foot-ally-neiva" src="/img/alcaldia-neiva.webp" alt="Alcaldía de Neiva" width="400" height="501" loading="lazy" />
+          </div>
         </section>
         <div className="foot-top">
           <div className="foot-brand">

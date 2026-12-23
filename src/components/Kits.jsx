@@ -115,7 +115,7 @@ export function Steps() {
         <div className="proof" data-anim="up">
           <div><Icon name="award" size={26} stroke={1.8} /><span><b>Ganadores FICCA</b> 2022 y 2024</span></div>
           <div><Icon name="leaf" size={26} stroke={1.8} /><span><b>Emprendimientos</b> apoyados por el Fondo Emprender del SENA</span></div>
-          <div className="gov-proof"><img src="/img/gobernacion-320.webp" alt="Gobernación del Huila" width="320" height="116" loading="lazy" /><span>Con el apoyo de la <b>Gobernación del Huila</b></span></div>
+          <div className="gov-proof"><img src="/img/gobernacion-320.webp" alt="Gobernación del Huila" width="320" height="116" loading="lazy" /><img className="gov-neiva" src="/img/alcaldia-neiva.webp" alt="Alcaldía de Neiva" width="400" height="501" loading="lazy" /><span>Con el apoyo de la <b>Gobernación del Huila</b> y la <b>Alcaldía de Neiva</b></span></div>
         </div>
       </div>
     </section>

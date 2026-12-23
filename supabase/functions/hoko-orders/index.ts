@@ -136,7 +136,7 @@ async function step(sb: SupabaseClient, row: Row): Promise<string> {
 async function create(sb: SupabaseClient, row: Row): Promise<Row> {
   const [{ data: order }, { data: lines }, { data: set }] = await Promise.all([
     sb.from('orders').select('id, order_number, email, customer_name, customer_phone, customer_document, shipping_address, status, environment').eq('id', row.order_id).single(),
-    sb.from('order_items').select('id, product_id, variant_id, name, quantity, unit_price, product:products (weight_grams, length_cm, width_cm, height_cm)')
+    sb.from('order_items').select('id, product_id, variant_id, name, quantity, unit_price, product:products (weight_grams, length_cm, width_cm, height_cm), variant:product_variants (attributes)')
       .eq('order_id', row.order_id).eq('fulfillment', 'hoko'),
     sb.from('shipping_settings').select('box_weight_g, default_item_weight_g').maybeSingle(),
   ]);
@@ -164,9 +164,12 @@ async function create(sb: SupabaseClient, row: Row): Promise<Row> {
     const key = String(stockId);
     stocks[key] = { amount: (stocks[key]?.amount ?? 0) + l.quantity, price: Math.max(stocks[key]?.price ?? 0, l.unit_price) };
     const p = (l.product ?? {}) as { weight_grams?: number; length_cm?: number; width_cm?: number; height_cm?: number };
-    const w = p.weight_grams || set?.default_item_weight_g || 500;
+    // Con presentación, sus medidas (las mismas con las que checkout_build cotizó el envío).
+    const a = ((l.variant as { attributes?: Record<string, unknown> } | null)?.attributes ?? {});
+    const variantVolume = (Number(a.height_cm) * Number(a.width_cm) * Number(a.depth_cm)) || 0;
+    const w = Number(a.weight_g) || p.weight_grams || set?.default_item_weight_g || 500;
     grams += w * l.quantity;
-    volume += (p.length_cm && p.width_cm && p.height_cm ? p.length_cm * p.width_cm * p.height_cm : w * 2) * l.quantity;
+    volume += (variantVolume ? variantVolume : p.length_cm && p.width_cm && p.height_cm ? p.length_cm * p.width_cm * p.height_cm : w * 2) * l.quantity;
     declared += l.unit_price * l.quantity;
   }
 
@@ -197,7 +200,7 @@ async function create(sb: SupabaseClient, row: Row): Promise<Row> {
   });
   const patch = {
     hoko_order_id: hokoOrderId, courier_id: best.courier_id, courier_name: best.courier_name,
-    freight: Math.round(Number(best.freight)), status: 'creada', attempts: 0, last_error: null, next_attempt_at: new Date().toISOString(),
+    freight: Math.round(best.freight), status: 'creada', attempts: 0, last_error: null, next_attempt_at: new Date().toISOString(),
   };
   const { error } = await sb.from('hoko_orders').update(patch).eq('id', row.id);
   if (error) console.error('hoko_orders update tras crear', hokoOrderId, error);

@@ -57,11 +57,11 @@ insert into public.categories (name, slug, code, tagline, image_url, color, tile
 
 insert into public.faqs (question, answer, sort_order) values
   ('¿Cuánto tarda el envío?', 'Entre 2 y 5 días hábiles a ciudades principales. Al pagar ves la fecha estimada exacta para tu dirección.', 1),
-  ('Si compro a varios productores, ¿pago varios envíos?', 'No. Consolidamos todo en el Huila y pagas un solo envío. Desde $150.000 el envío es gratis.', 2),
+  ('Si compro a varios productores, ¿pago varios envíos?', 'No. Consolidamos todo en el Huila y pagas un solo envío. Su valor se calcula al pagar, según tu ciudad y el peso y tamaño de tu caja.', 2),
   ('¿Qué medios de pago aceptan?', 'PSE, Nequi, Daviplata y tarjetas débito y crédito. El pago se procesa en una pasarela certificada.', 3),
-  ('¿Qué pasa si un producto llega dañado?', 'Envíanos una foto en las 48 horas siguientes y te lo reponemos o te devolvemos el dinero.', 4),
+  ('¿Qué pasa si un producto llega dañado?', 'Tómale una foto al producto y al empaque y envíala a administracion@mercado-origen.com con tu número de pedido y una breve descripción de lo ocurrido. Recibiremos tu caso y le daremos el debido seguimiento y trámite, conforme a las políticas de nuestros términos y condiciones.', 4),
   ('¿Los productos son realmente del Huila?', 'Sí. Cada embajador produce en uno de los 37 municipios del departamento y revisamos su origen antes de publicar sus productos.', 5),
-  ('¿Hacen pedidos para empresas?', 'Sí. Armamos kits corporativos con tarjeta personalizada desde 20 unidades.', 6);
+  ('¿Hacen pedidos para empresas?', 'Sí. Las empresas pueden solicitar sus pedidos escribiendo a nuestro correo administracion@mercado-origen.com.', 6);
 
 insert into public.shipping_settings (id, free_shipping_threshold, flat_rate, base_rates)
 values (true, 150000, 12000, '{}'::jsonb);   -- PROVISIONAL: tarifa general de $12.000 hasta configurar la transportadora
@@ -75,7 +75,6 @@ insert into public.site_settings (key, value) values
      'facebook', 'https://www.facebook.com/profile.php?id=61594564100205',
      'tiktok', 'https://www.tiktok.com/@mercadoorigen')),
   ('announcements', jsonb_build_array(
-     jsonb_build_object('icon', 'truck', 'text', 'Envío **gratis** desde $150.000'),
      jsonb_build_object('icon', 'box',   'text', 'Varios productores, **una sola caja**'),
      jsonb_build_object('icon', 'gift',  'text', '10% en tu primera compra: **{welcome_coupon}**', 'requires', 'welcome_coupon'),
      jsonb_build_object('icon', 'pin',   'text', 'Despachamos desde el Huila a **toda Colombia**'))),

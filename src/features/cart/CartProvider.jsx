@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
-import { money } from '../../lib/format.js';
 import { track } from '../recommendations/track.js';
 import { trackAddToCart } from '../../lib/analytics.js';
 import { useToast } from '../../components/Toast.jsx';
@@ -143,7 +142,6 @@ export function CartProvider({ children }) {
   );
   const count = lines.reduce((s, l) => s + l.qty, 0);
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
-  const missing = Math.max(0, catalog.freeShipping - subtotal);
 
   const add = useCallback(
     (key, amount = 1) => {
@@ -153,8 +151,6 @@ export function CartProvider({ children }) {
       const qty = Math.min((prev[key] || 0) + Math.max(1, Math.floor(amount) || 1), max);
       if (qty <= (prev[key] || 0)) { notify(max > 0 ? `Ya tienes en tu caja todas las unidades disponibles (${max}).` : 'Este producto está agotado por ahora.', 'error'); return; }
       const next = { ...prev, [key]: qty };
-      const sub = Object.entries(next).reduce((s, [k, q]) => s + (lineInfo(k)?.price || 0) * q, 0);
-      const left = catalog.freeShipping - sub;
       itemsRef.current = next;
       setItems(next);
       setBump((b) => b + 1);
@@ -166,7 +162,7 @@ export function CartProvider({ children }) {
       else if (key.startsWith('k:')) catalog.kitById(id)?.items.forEach((pid) => track('cart', pid));
       const info = lineInfo(key);
       if (info) trackAddToCart({ id: info.id, name: info.name, price: info.price, qty: qty - (prev[key] || 0) });
-      notify(left > 0 ? `Añadido. Te faltan ${money(left)} para el envío gratis` : 'Añadido. Tu envío es gratis');
+      notify('Añadido a tu caja');
     },
     [notify, lineInfo, catalog, persist]
   );
@@ -190,7 +186,7 @@ export function CartProvider({ children }) {
     setItems({});
   }, [persist]);
 
-  const value = { items, lines, count, subtotal, missing, freeShipping: catalog.freeShipping, add, setQty, clear, open, setOpen, notify, bump };
+  const value = { items, lines, count, subtotal, add, setQty, clear, open, setOpen, notify, bump };
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 

@@ -10,7 +10,6 @@ import { Garland, XMAS, XMAS_NEWS } from '../features/xmas/Christmas.jsx';
 import { Icon } from './ui.jsx';
 
 const DEFAULT_NEWS = [
-  { icon: 'truck', text: 'Envío **gratis** desde $150.000' },
   { icon: 'box', text: 'Varios productores, **una sola caja**' },
   { icon: 'pin', text: 'Despachamos desde el Huila a **toda Colombia**' },
 ];

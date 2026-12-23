@@ -7,7 +7,7 @@ import { dateTime, longDate, money } from '../../lib/format.js';
 import { useTitle } from '../../lib/useTitle.js';
 import { PageLoader } from '../../components/PageLoader.jsx';
 import { Icon } from '../../components/ui.jsx';
-import { INBOUND_SELECT, INBOUND_STATUS } from './inbounds.jsx';
+import { INBOUND_SELECT, INBOUND_STATUS, supportEmail } from './inbounds.jsx';
 import './sheet.css';
 
 const cm = (v) => (v ? `${String(v).replace('.', ',')} cm` : '—');
@@ -83,7 +83,7 @@ export default function InboundSheet() {
             <div><dt>Unidades enviadas</dt><dd><b>{r.quantity}</b></dd></div>
             <div><dt>Cajas</dt><dd>{r.boxes}{r.boxes > 1 ? ` (≈ ${perBox} unidades por caja)` : ''}</dd></div>
             <div><dt>Peso</dt><dd>{p.weight_g ? `${p.weight_g} g por unidad${totalKg ? ` · ≈ ${fmtKg(totalKg)} en total` : ''}` : '—'}</dd></div>
-            <div><dt>Medidas por unidad</dt><dd>{cm(p.length_cm)} × {cm(p.width_cm)} × {cm(p.height_cm)}</dd></div>
+            <div><dt>Medidas por unidad (fondo × ancho × alto)</dt><dd>{cm(p.length_cm)} × {cm(p.width_cm)} × {cm(p.height_cm)}</dd></div>
             {price && <div><dt>Valor de la mercancía</dt><dd>{money(price * r.quantity)} <span className="rem-muted">({r.quantity} × {money(price)}, precio de venta)</span></dd></div>}
             <div><dt>Estado</dt><dd>{INBOUND_STATUS[r.status]?.label ?? r.status}</dd></div>
             {r.sent_at && <div><dt>Enviado</dt><dd>{dateTime(r.sent_at)}{r.tracking ? ` · ${r.tracking}` : ''}</dd></div>}
@@ -112,7 +112,7 @@ export default function InboundSheet() {
             </tr>
           </tbody>
         </table>
-        <p className="rem-dims">Una unidad empacada: {cm(p.length_cm)} × {cm(p.width_cm)} × {cm(p.height_cm)} · {p.weight_g ? `${p.weight_g} g` : '—'}</p>
+        <p className="rem-dims">Una sola unidad empacada (no la caja de envío): {cm(p.length_cm)} × {cm(p.width_cm)} × {cm(p.height_cm)} · {p.weight_g ? `${p.weight_g} g` : '—'}</p>
 
         <div className="rem-cols">
           <section>
@@ -136,7 +136,7 @@ export default function InboundSheet() {
           <h2>Para la bodega</h2>
           <ol>
             <li>Registrar un <b>Ingreso</b> (no un Conteo) en el producto <b>ID {p.hoko_product_id}</b>{p.variant ? <> · variante <b>{p.variant}</b></> : null} (stock <b>{p.hoko_stock_id ?? '—'}</b>, referencia <b>{p.hoko_reference}</b>) de la tienda Mercado Origen, con motivo <b>«Otro»</b> y la nota <b>{r.code}</b>.</li>
-            <li>Si el producto no corresponde, llega dañado o la cantidad no es <b>{r.quantity}</b>, reportarlo a Mercado Origen citando <b>{r.code}</b>{contact.whatsapp ? ` · WhatsApp ${contact.whatsapp}` : ''}{contact.email ? ` · ${contact.email}` : ''}.</li>
+            <li>Si el producto no corresponde, llega dañado o la cantidad no es <b>{r.quantity}</b>, reportarlo por correo a <b>{supportEmail(contact)}</b> con el asunto <b>«Novedad remisión {r.code}»</b> y adjuntar fotos o soportes.</li>
           </ol>
           <div className="rem-sign">
             <div><span>Unidades recibidas</span></div>

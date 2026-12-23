@@ -105,7 +105,7 @@ async function createInbound(req: Request, sb: SupabaseClient, userId: string, b
 
   const [{ data: me }, { data: product }] = await Promise.all([
     sb.from('profiles').select('role, is_active').eq('id', userId).single(),
-    sb.from('products').select('id, ambassador_id, sku, name, short_description, price, status, inventory_source, ambassador:ambassadors (id, code, brand_name, status, profile_id, municipality:municipalities (name))')
+    sb.from('products').select('id, ambassador_id, sku, name, short_description, price, status, inventory_source, length_cm, ambassador:ambassadors (id, code, brand_name, status, profile_id, municipality:municipalities (name))')
       .eq('id', productId).maybeSingle(),
   ]);
   if (!product) return fail(req, 'No encontramos ese producto.', 404);
@@ -123,15 +123,21 @@ async function createInbound(req: Request, sb: SupabaseClient, userId: string, b
   }
 
   // Variante (cada presentación es un producto distinto en la bodega)
-  const { data: variants } = await sb.from('product_variants').select('id, sku, name, price_override, is_active').eq('product_id', productId);
-  let variant: { id: string; sku: string; name: string; price_override: number | null } | null = null;
+  const { data: variants } = await sb.from('product_variants').select('id, sku, name, price_override, is_active, attributes').eq('product_id', productId);
+  let variant: { id: string; sku: string; name: string; price_override: number | null; attributes: Record<string, unknown> | null } | null = null;
   if (variants?.length) {
     variant = variants.find((v) => v.id === variantId) ?? null;
     if (!variant) return fail(req, 'Elige la presentación que vas a enviar.', 422, { fields: { variant_id: 'Elige la presentación.' } });
   }
 
-  // Medidas y peso de una unidad: quedan en el producto para próximas remisiones y cotizaciones.
-  await sb.from('products').update({ length_cm: dims.length, width_cm: dims.width, height_cm: dims.height, weight_grams: weightG }).eq('id', productId);
+  // Medidas y peso de una unidad: quedan guardados para próximas remisiones y cotizaciones.
+  // Con presentaciones, en la que se envía (las del producto son las de la más grande).
+  if (variant) {
+    const attributes = { ...variant.attributes, depth_cm: dims.length, width_cm: dims.width, height_cm: dims.height, weight_g: weightG };
+    const { error: vErr } = await sb.from('product_variants').update({ attributes }).eq('id', variant.id);
+    if (vErr) throw vErr;
+  }
+  if (!variant || !product.length_cm) await sb.from('products').update({ length_cm: dims.length, width_cm: dims.width, height_cm: dims.height, weight_grams: weightG }).eq('id', productId);
 
   // Producto en la bodega: normalmente ya existe (se crea solo al crear el producto); si no, se crea ahora.
   const findItem = () => {
@@ -342,15 +348,17 @@ async function syncImages(sb: SupabaseClient, productId: string, hokoId: number)
  */
 async function ensureProduct(sb: SupabaseClient, productId: string, defaultWeight: number): Promise<string> {
   const { data: p } = await sb.from('products')
-    .select('id, sku, name, short_description, price, weight_grams, length_cm, width_cm, height_cm, inventory_source, ambassador:ambassadors (brand_name), variants:product_variants (id, sku, name, sort_order)')
+    .select('id, sku, name, short_description, price, weight_grams, length_cm, width_cm, height_cm, package, inventory_source, ambassador:ambassadors (brand_name), variants:product_variants (id, sku, name, sort_order)')
     .eq('id', productId).maybeSingle();
   if (!p) return 'el producto ya no existe';
   if (p.inventory_source !== 'hoko') return 'inventario propio: no va a la bodega';
   const variants = [...((p.variants ?? []) as any[])].sort((a, b) => a.sort_order - b.sort_order);
+  const empaque = String((p.package as any)?.format ?? '').trim();
   const data: ProductData = {
     name: p.name,
     reference: p.sku.replace(/[^A-Za-z0-9]/g, '').toUpperCase(),
-    description: p.short_description ?? `${p.name} — ${(p.ambassador as any)?.brand_name ?? 'Mercado Origen'} (Mercado Origen)`,
+    description: (p.short_description ?? `${p.name} — ${(p.ambassador as any)?.brand_name ?? 'Mercado Origen'} (Mercado Origen)`)
+      + (empaque ? ` · Empaque: ${empaque}` : ''),
     length: Number(p.length_cm) || 10, width: Number(p.width_cm) || 10, height: Number(p.height_cm) || 10,
     weight: kg(p.weight_grams || defaultWeight),
     price: p.price,   // en la bodega el precio es del producto: las variantes lo heredan

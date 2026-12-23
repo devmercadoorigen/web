@@ -60,13 +60,12 @@ export function toCardProduct(p) {
 }
 
 async function fetchCatalog() {
-  const [products, kits, summaries, shipping] = await Promise.all([
+  const [products, kits, summaries] = await Promise.all([
     supabase.from('products').select(PRODUCT_FIELDS).order('sales_count', { ascending: false }).order('created_at'),
     supabase.from('kits').select('id, slug, sku, name, tagline, price, bg_color, fg_color, mockup, badge, show_on_home, sort_order, items:kit_items (product_id, quantity, sort_order)').order('sort_order'),
     supabase.from('kit_summaries').select('*'),
-    supabase.from('shipping_settings').select('free_shipping_threshold, flat_rate').maybeSingle(),
   ]);
-  for (const r of [products, kits, summaries, shipping]) if (r.error) throw r.error;
+  for (const r of [products, kits, summaries]) if (r.error) throw r.error;
 
   const sum = new Map(summaries.data.map((s) => [s.kit_id, s]));
   return {
@@ -93,7 +92,6 @@ async function fetchCatalog() {
         onHome: k.show_on_home,
       };
     }),
-    freeShipping: shipping.data?.free_shipping_threshold ?? 150000,
   };
 }
 
@@ -104,7 +102,7 @@ export function CatalogProvider({ children }) {
   const q = useQuery({ queryKey: ['catalog'], ...cache, staleTime: 5 * 60_000 });
 
   const value = useMemo(() => {
-    const data = q.data ?? { products: [], kits: [], freeShipping: 150000 };
+    const data = q.data ?? { products: [], kits: [] };
     const byId = new Map(data.products.map((p) => [p.id, p]));
     const bySlug = new Map(data.products.map((p) => [p.slug, p]));
     const kitById = new Map(data.kits.map((k) => [k.id, k]));

@@ -4,6 +4,7 @@ import { useTitle } from '../../lib/useTitle.js';
 import { Icon } from '../../components/ui.jsx';
 import { firstName, useAuth } from '../auth/AuthProvider.jsx';
 import { useDashboard } from './usePanel.jsx';
+import { missingSteps } from './profileStatus.js';
 import { useOpenAlerts } from '../hoko/inbounds.jsx';
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -30,6 +31,7 @@ export default function PanelHome() {
   if (q.isLoading || !d) return <div className="kpi-grid">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 120 }} />)}</div>;
 
   const p = d.products || {};
+  const missing = missingSteps(amb);
   const delta = d.prev_month_sales ? Math.round(((d.month_sales - d.prev_month_sales) / d.prev_month_sales) * 100) : null;
   const max = Math.max(1, ...(d.series || []).map((s) => s.sales));
 
@@ -51,12 +53,23 @@ export default function PanelHome() {
         </Link>
       )}
 
+      {missing.length > 0 && (
+        <Link to="/panel/perfil" className="pn-callout">
+          <Icon name="user" size={24} />
+          <div>
+            <b>Completa tu perfil para publicar productos: {missing.length === 1 ? 'te falta un paso' : `te faltan ${missing.length} pasos`}</b>
+            <span>{missing.map((s) => s.label).join(' · ')}</span>
+          </div>
+          <Icon name="arrow" size={20} stroke={2.4} />
+        </Link>
+      )}
+
       {!(p.aprobado || p.pendiente) && (
         <Link to="/panel/guia" className="pn-callout">
           <Icon name="book" size={24} />
           <div>
             <b>¿Primera vez en el panel? Mira la guía paso a paso</b>
-            <span>Cómo subir tu primer producto y mandar tu mercancía a la bodega.</span>
+            <span>Cómo completar tu perfil, subir tu primer producto y mandar tu mercancía a la bodega.</span>
           </div>
           <Icon name="arrow" size={20} stroke={2.4} />
         </Link>

@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="estilo.css">
+<title>Cómo se calcula el costo del envío</title></head><body>
+<header><img src="../../public/brand/logo-blanco.svg" alt="Mercado Origen"><h1>Cómo se calcula el costo del envío</h1><p>Guía para el equipo de Mercado Origen · 23 de diciembre de 2026</p></header>
+<p><b>En resumen:</b> el envío lo cotiza <b>Hoko</b>, la bodega que despacha los pedidos. El sistema le envía los productos, la caja y la ciudad del cliente; Hoko responde el precio de cada transportadora y se cobra la más barata. El cliente ve el valor antes de pagar y paga un solo envío, aunque compre a varios embajadores.</p>
+<div class="box"><p><b>No hay envío gratis por monto de compra.</b> Todas las compras pagan el envío que cotiza Hoko.</p></div>
+<h2>El cálculo, paso a paso</h2>
+<ol class="steps">
+<li><h3>Se identifican los productos en Hoko</h3><p>Cada producto o presentación tiene su propio número de inventario en Hoko (<i>stock</i>). Con él, Hoko sabe de qué bodega sale el paquete y qué transportadoras hay.</p></li>
+<li><h3>Se arma la caja</h3><p><b>Peso:</b> el de todas las unidades + 300 g de caja y relleno, redondeado hacia arriba al kilo.<br><b>Tamaño:</b> un cubo con el volumen de todas las unidades más 20 % de holgura (mínimo 10 cm por lado).</p></li>
+<li><h3>Se define el valor declarado</h3><p>Es el subtotal menos los descuentos, con un mínimo de $10.000.</p></li>
+<li><h3>Hoko cotiza</h3><p>Con la ciudad de destino, la caja y el valor declarado, devuelve el flete final de cada transportadora. Ese valor ya incluye los recargos de Hoko y la preparación del pedido.</p></li>
+<li><h3>Se elige la más barata</h3><p>Y se redondea hacia arriba a la centena. Si en el admin hay un «valor extra por envío», se suma antes de redondear (hoy es $0).</p></li>
+</ol>
+<h2>Ejemplos reales</h2>
+<p>Cotizados con Hoko el 23 de diciembre de 2026. Las tarifas pueden cambiar.</p>
+<table><tr><th>Compra</th><th>Destino</th><th>Caja</th><th>Más barata</th><th class="r">Flete</th><th class="r">Paga el cliente</th></tr>
+<tr><td>1 chocolate de mesa (250 g)</td><td>Bogotá</td><td>1 kg · 10 cm</td><td>Envía</td><td class="r">$9.695</td><td class="r"><b>$9.700</b></td></tr>
+<tr><td>1 chocolate de mesa (250 g)</td><td>Medellín</td><td>1 kg · 10 cm</td><td>Envía</td><td class="r">$15.708</td><td class="r"><b>$15.800</b></td></tr>
+<tr><td>12 chocolates de mesa</td><td>Medellín</td><td>4 kg · 20 cm</td><td>Gooenvíos</td><td class="r">$22.184</td><td class="r"><b>$22.200</b></td></tr>
+<tr><td>Chocolate, pocillo, abanico y café</td><td>Medellín</td><td>2 kg · 20 cm</td><td>Gooenvíos</td><td class="r">$18.549</td><td class="r"><b>$18.600</b></td></tr>
+<tr><td>Chocolate, pocillo, abanico y café</td><td>Neiva</td><td>2 kg · 20 cm</td><td>Envía</td><td class="r">$14.774</td><td class="r"><b>$14.800</b></td></tr></table>
+<p><b>La cuenta de los 12 chocolates:</b> 12 × 250 g + 300 g = 3,3 kg, que suben a 4 kg. 12 × 504 cm³ + 20 % = 7.258 cm³, que caben en un cubo de 20 cm.</p>
+<h2>Por qué se envía la caja y no solo los productos</h2>
+<p>Hoko puede usar las medidas guardadas de cada producto, pero al cotizar no recibe cantidades. En las pruebas, 12 unidades costaron lo mismo que 1, y 12 productos distintos dieron $499.946. Por eso el sistema calcula la caja completa y se la envía, una opción prevista por Hoko. Con esa misma caja se crea después la orden de envío.</p>
+<h2>Casos especiales</h2>
+<table><tr><th style="width:36%">Situación</th><th>Qué pasa</th></tr>
+<tr><td>La ciudad está mal escrita</td><td>Se le pide al cliente elegirla de la lista.</td></tr>
+<tr><td>Ninguna transportadora llega</td><td>No se puede pagar; se le pide escribir por WhatsApp.</td></tr>
+<tr><td>Hoko no responde</td><td>Se usa la tarifa de respaldo del admin: ciudad, departamento o general. Hoy no hay ninguna, así que el cliente tendría que intentarlo más tarde.</td></tr>
+<tr><td>El cliente se demora en pagar</td><td>La cotización sirve hasta por 6 horas. Si cambian los productos, el descuento o la ciudad, se cotiza de nuevo.</td></tr>
+<tr><td>Falta el peso o las medidas de un producto</td><td>Se asumen 500 g, y 2 cm³ por cada gramo.</td></tr></table>
+<h2>Quién paga el flete a la transportadora</h2>
+<p>El cliente paga el envío dentro de su compra, por Wompi. Al despachar, el flete se descuenta del <b>saldo (wallet) de Mercado Origen en Hoko</b>. En ese momento se cotiza otra vez, así que puede variar un poco; la diferencia la asume o la gana Mercado Origen.</p>
+<div class="box ok"><h3>De qué depende que el valor sea correcto</h3><p>De que cada embajador registre bien el peso y las medidas del producto <b>ya empacado</b>. Un dato más bajo que el real hace que se cobre menos de lo que cuesta enviar.</p></div>
+<h2>Qué se puede ajustar</h2>
+<p>En el panel de administración: <b>Contenido → Textos y envíos → Envíos</b>.</p>
+<ul><li><b>Valor extra por envío:</b> para cubrir empaque o variaciones del flete.</li>
+<li><b>Peso de la caja:</b> los 300 g que se suman a los productos.</li>
+<li><b>Tarifa general:</b> el respaldo si Hoko no responde. Se recomienda poner una.</li>
+<li><b>Cotización de prueba:</b> escribe ciudad, departamento y peso, y pulsa <b>Cotizar</b>. Solo consulta; no crea envíos.</li></ul>
+</body></html>

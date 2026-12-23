@@ -8,7 +8,8 @@ import { useTitle } from '../../lib/useTitle.js';
 import { Icon } from '../../components/ui.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { Field, FormNotice } from '../auth/AuthShell.jsx';
-import { hokoInventory, InboundCard, INBOUND_STATUS, useInbounds } from '../hoko/inbounds.jsx';
+import { useSite } from '../site/SiteProvider.jsx';
+import { hokoInventory, InboundCard, INBOUND_STATUS, supportEmail, useInbounds } from '../hoko/inbounds.jsx';
 
 const FILTERS = [['todas', 'Todas'], ['por_enviar', 'Por enviar'], ['en_revision', 'En revisión'], ['con_novedad', 'Con novedad'], ['recibido', 'Recibidas']];
 
@@ -44,6 +45,8 @@ export function SyncButton({ className = 'btn btn-outline' }) {
 export default function WarehousePage() {
   useTitle('Bodega');
   const { amb } = useOutletContext();
+  const { contact } = useSite();
+  const mail = supportEmail(contact);
   const { notify } = useToast();
   const refresh = useRefreshWarehouse();
   const [filter, setFilter] = useState('todas');
@@ -85,7 +88,7 @@ export default function WarehousePage() {
       </header>
 
       <ol className="inb-steps" aria-label="Cómo funciona">
-        <li><b>1.</b> Crea el envío: eliges el producto y cuántas unidades mandas.</li>
+        <li><b>1.</b> Crea el envío: eliges el producto y cuántas unidades mandas. Es una remisión por cada producto o presentación.</li>
         <li><b>2.</b> Imprime la hoja, pégala en la caja y envíala a la bodega.</li>
         <li><b>3.</b> Marca «Ya lo envié». Queda <i>en revisión de la bodega</i>.</li>
         <li><b>4.</b> La bodega cuenta y registra: las unidades quedan a la venta.</li>
@@ -115,7 +118,7 @@ export default function WarehousePage() {
       ) : (
         <ul className="inb-list">
           {list.map((r) => (
-            <InboundCard key={r.id} r={r} actions={r.status === 'por_enviar' && (
+            <InboundCard key={r.id} r={r} mail={mail} actions={r.status === 'por_enviar' && (
               sending === r.id ? (
                 <form className="inb-send" onSubmit={(e) => { e.preventDefault(); markSent.mutate({ id: r.id, tracking }); }}>
                   <input value={tracking} onChange={(e) => setTracking(e.target.value)} maxLength={120} placeholder="Transportadora y guía (opcional)" aria-label="Transportadora y número de guía" />
@@ -132,7 +135,7 @@ export default function WarehousePage() {
           ))}
         </ul>
       )}
-      <p className="muted small">Estados: {Object.values(INBOUND_STATUS).map((s) => s.label).join(' · ')}. Si tienes dudas con una novedad, escríbenos por WhatsApp citando el código de la remisión.</p>
+      <p className="muted small">Estados: {Object.values(INBOUND_STATUS).map((s) => s.label).join(' · ')}. Si tienes una novedad, escríbenos a <a className="link" href={`mailto:${mail}`}>{mail}</a> con el código de la remisión en el asunto y adjunta fotos, guía y demás soportes.</p>
     </div>
   );
 }
@@ -157,7 +160,7 @@ export function NewInboundPage() {
     queryKey: ['my-products-hoko', amb.id],
     queryFn: async () => {
       const { data, error } = await supabase.from('products')
-        .select('id, name, sku, status, inventory_source, weight_grams, length_cm, width_cm, height_cm, variants:product_variants (id, name, sku, sort_order)')
+        .select('id, name, sku, status, inventory_source, weight_grams, length_cm, width_cm, height_cm, variants:product_variants (id, name, sku, sort_order, attributes)')
         .eq('ambassador_id', amb.id).order('name');
       if (error) throw error;
       return data;
@@ -182,6 +185,14 @@ export function NewInboundPage() {
       weight_g: product.weight_grams ? String(product.weight_grams) : s.weight_g,
     }));
   }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Cada presentación tiene sus propias medidas.
+  useEffect(() => {
+    const a = variants.find((v) => v.id === f.variant_id)?.attributes;
+    if (!a) return;
+    const pick = (v, prev) => (v ? String(v) : prev);
+    setF((s) => ({ ...s, length_cm: pick(a.depth_cm, s.length_cm), width_cm: pick(a.width_cm, s.width_cm), height_cm: pick(a.height_cm, s.height_cm), weight_g: pick(a.weight_g, s.weight_g) }));
+  }, [f.variant_id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (k) => (e) => { setF((s) => ({ ...s, [k]: e.target.value })); setErrors((er) => ({ ...er, [k]: undefined })); };
   const errProps = (k) => ({ 'aria-invalid': !!errors[k] || undefined, 'aria-describedby': errors[k] ? `ni-${k}-err` : undefined });
@@ -233,7 +244,7 @@ export function NewInboundPage() {
       <Link to="/panel/bodega" className="back-link"><Icon name="arrow" size={16} stroke={2.4} /> Bodega</Link>
       <header className="pn-head">
         <h1>Nuevo envío a la bodega</h1>
-        <p className="muted">Cuéntanos qué vas a mandar a la bodega. Al guardar te damos la hoja (remisión) con el ID del producto en la bodega y la cantidad: imprímela y pégala en la caja.</p>
+        <p className="muted">Haz una remisión por cada producto (y por cada presentación, si tiene varias). Al guardar te damos la hoja (remisión) con el ID del producto en la bodega y la cantidad: imprímela y pégala en la caja.</p>
       </header>
 
       <form className="pe-grid" noValidate onSubmit={submit}>
@@ -278,10 +289,10 @@ export function NewInboundPage() {
 
         <aside className="pe-side">
           <section className="panel form">
-            <h2 className="panel-title">Una unidad empacada</h2>
-            <p className="muted small">La bodega las usa para guardar el producto y cotizar los envíos a los clientes.</p>
+            <h2 className="panel-title">Medidas y peso de una sola unidad</h2>
+            <p className="muted small">Mide y pesa <b>un solo producto</b> ya en su empaque, no la caja en la que mandas todas las unidades. La bodega las usa para guardar el producto y cotizar los envíos a los clientes.</p>
             <div className="form-2">
-              <Field id="ni-length_cm" label="Largo (cm)" error={errors.length_cm}><input id="ni-length_cm" inputMode="decimal" value={f.length_cm} onChange={set('length_cm')} {...errProps('length_cm')} /></Field>
+              <Field id="ni-length_cm" label="Fondo (cm)" error={errors.length_cm}><input id="ni-length_cm" inputMode="decimal" value={f.length_cm} onChange={set('length_cm')} {...errProps('length_cm')} /></Field>
               <Field id="ni-width_cm" label="Ancho (cm)" error={errors.width_cm}><input id="ni-width_cm" inputMode="decimal" value={f.width_cm} onChange={set('width_cm')} {...errProps('width_cm')} /></Field>
               <Field id="ni-height_cm" label="Alto (cm)" error={errors.height_cm}><input id="ni-height_cm" inputMode="decimal" value={f.height_cm} onChange={set('height_cm')} {...errProps('height_cm')} /></Field>
               <Field id="ni-weight_g" label="Peso (g)" error={errors.weight_g}><input id="ni-weight_g" inputMode="numeric" value={f.weight_g} onChange={set('weight_g')} {...errProps('weight_g')} /></Field>

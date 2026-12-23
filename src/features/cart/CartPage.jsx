@@ -7,9 +7,8 @@ import { useCart } from './CartProvider.jsx';
 
 export default function CartPage() {
   useTitle('Tu caja');
-  const { lines, subtotal, missing, freeShipping, setQty } = useCart();
+  const { lines, subtotal, setQty } = useCart();
   const navigate = useNavigate();
-  const pct = Math.min(100, (subtotal / freeShipping) * 100);
   const box = useCompleteBox({ limit: 3, enabled: lines.length > 0 });
   const makers = new Set(lines.filter((l) => l.type === 'product').map((l) => l.maker)).size;
 
@@ -38,14 +37,7 @@ export default function CartPage() {
         <div className="co-grid">
           <div className="co-main">
             <div className="panel">
-              <div className="ship ship-page">
-                {missing > 0 ? (
-                  <>Agrega <b>{money(missing)}</b> más y tu envío es <b>gratis</b></>
-                ) : (
-                  <><b className="ok">¡Tu envío es gratis!</b> Todo llega en una sola caja.</>
-                )}
-                <div className="bar"><i style={{ width: `${pct}%` }} /></div>
-              </div>
+              <div className="ship ship-page">El envío se calcula al pagar, según tu ciudad. Todo llega en <b>una sola caja</b>.</div>
               <ul className="cart-lines">
                 {lines.map((l) => (
                   <li key={l.cartKey}>
@@ -72,9 +64,8 @@ export default function CartPage() {
             {box.items.length > 0 && (
               <div className="panel upsell-panel">
                 <h2 className="panel-title">{box.title}</h2>
-                {missing > 0 && <p className="muted small">Te faltan {money(missing)} para el envío gratis. Esto va bien con lo que llevas:</p>}
                 <div className="upsell-list">
-                  {box.items.map((p) => <UpsellRow key={p.id} p={p} missing={missing} />)}
+                  {box.items.map((p) => <UpsellRow key={p.id} p={p} />)}
                 </div>
               </div>
             )}
@@ -84,7 +75,7 @@ export default function CartPage() {
               <h2 className="panel-title">Resumen</h2>
               <dl className="totals">
                 <dt>Subtotal</dt><dd>{money(subtotal)}</dd>
-                <dt>Envío</dt><dd>{missing > 0 ? 'Se calcula al pagar' : 'Gratis'}</dd>
+                <dt>Envío</dt><dd>Se calcula al pagar</dd>
               </dl>
               {makers > 1 && <p className="muted small">Productos de {makers} embajadores, en un solo envío desde el Huila.</p>}
               <button type="button" className="btn btn-ocre btn-lg btn-block" onClick={() => navigate('/checkout')}>

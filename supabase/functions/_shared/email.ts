@@ -139,7 +139,8 @@ ${small('Si no vas a estar en casa, deja a alguien encargado de recibirlo.')}`,
       intro: 'Esperamos que disfrutes cada producto del Huila.',
       body: `${timeline(3)}
 ${p('¿Nos regalas un minuto? Califica tus productos: tu opinión ayuda a cada embajador a crecer y a otros compradores a elegir.')}
-${callout('⭐ Las reseñas son lo que más agradecen nuestros embajadores. ¡Gracias por comprar de origen!')}`,
+${callout('⭐ Las reseñas son lo que más agradecen nuestros embajadores. ¡Gracias por comprar de origen!')}
+${/^https:\/\//.test(ctx.contact.google_reviews ?? '') ? p(`¿Tienes un minuto más? <a href="${esc(ctx.contact.google_reviews)}" style="color:#0B7A3B;font-weight:800">Déjanos también tu opinión en Google</a>.`) : ''}`,
       cta: [orderLink(o), 'Calificar mis productos'],
     },
     cancelado: {
@@ -259,7 +260,7 @@ async function welcome(ctx: Ctx, userId: string): Promise<Mail> {
         intro: 'Ya eres embajador de Mercado Origen: tu historia y tus productos llegarán a toda Colombia.',
         body: `${h2('Tus primeros pasos')}
 ${steps([
-  'Completa tu perfil: foto o logo, historia y redes sociales.',
+  'Completa tu perfil: logo, fotos de portada, historia, video, documentos y cuenta para tus pagos.',
   'Sube tus productos con buenas fotos, precio y stock.',
   'Al guardarlos quedan publicados de una vez en la tienda.',
   'Cuando vendas, te llega un correo con lo que debes alistar.',
@@ -287,7 +288,7 @@ ${features([
   ['🌱', 'De origen', 'Directo del embajador, sin intermediarios.'],
 ])}
 ${coupon ? `${h2('Un regalo de bienvenida')}${p('Usa este cupón en tu primera compra:')}${code(coupon, 'Tu cupón')}` : ''}
-${wheelOn ? callout('🎡 <b>Te espera la ruleta de bienvenida.</b> Entra con tu cuenta y gira: envío gratis, descuentos de hasta 20%, 2x1 y más para tu primera compra.') : ''}
+${wheelOn ? callout('🎡 <b>Te espera la ruleta de bienvenida.</b> Entra con tu cuenta y gira: descuentos de hasta 20%, 2x1 y más para tu primera compra.') : ''}
 ${button(`${siteUrl()}/tienda`, wheelOn ? 'Girar la ruleta' : 'Explorar la tienda')}
 <p style="margin:10px 0 0;text-align:center;font-size:14px"><a href="${esc(siteUrl())}/kits" style="color:#0B7A3B;font-weight:800">O mira los kits para regalar →</a></p>`,
     }),
@@ -393,14 +394,34 @@ ${button(`${siteUrl()}/quiero-ser-embajador`, 'Ver los requisitos')}`,
       }),
     };
   }
-  // solicitud_admin
+  if (kind === 'embajador_bienvenida') {
+    return {
+      subject: '¡Ya eres embajador de Mercado Origen!',
+      html: frame(ctx, {
+        title: 'Cuenta de embajador creada', preheader: 'Tu panel está listo. Sube tu primer producto.',
+        kicker: '✓ Cuenta de embajador',
+        heading: `¡Te damos la bienvenida${hi(a.name)}!`,
+        intro: `<b>${esc(a.brand_name || a.name)}</b> ya es parte de Mercado Origen y tu panel está listo.`,
+        body: `${h2('Empieza por aquí')}
+${steps([
+  'Completa tu perfil: logo, fotos de portada, historia, video, documentos y cuenta para tus pagos.',
+  'Sube tu primer producto con buenas fotos.',
+  'Crea el envío de tu mercancía a la bodega para que quede a la venta.',
+])}
+${callout('Entra siempre con este mismo correo. En tu panel encuentras la guía paso a paso.', 'soft')}
+${button(`${siteUrl()}/panel`, 'Entrar a mi panel')}`,
+      }),
+    };
+  }
+  // solicitud_admin | embajador_admin (registro directo, ya activo)
+  const joined = kind === 'embajador_admin';
   return {
-    subject: `Nueva solicitud de embajador: ${a.brand_name || a.name}`,
+    subject: `${joined ? 'Nuevo embajador' : 'Nueva solicitud de embajador'}: ${a.brand_name || a.name}`,
     html: frame(ctx, {
-      title: 'Nueva solicitud', preheader: `${a.name}${muni ? ` · ${muni}` : ''}${cat ? ` · ${cat}` : ''}`,
-      kicker: 'Admin · Nueva solicitud', tone: 'deep',
+      title: joined ? 'Nuevo embajador' : 'Nueva solicitud', preheader: `${a.name}${muni ? ` · ${muni}` : ''}${cat ? ` · ${cat}` : ''}`,
+      kicker: joined ? 'Admin · Nuevo embajador' : 'Admin · Nueva solicitud', tone: 'deep',
       heading: esc(a.brand_name || a.name),
-      intro: 'Llegó una nueva solicitud desde «Quiero ser embajador».',
+      intro: joined ? 'Se registró desde «Quiero ser embajador» y su cuenta ya está activa.' : 'Llegó una nueva solicitud desde «Quiero ser embajador».',
       body: `${facts([
   ['Nombre', esc(a.name)],
   ['Correo', esc(a.email)],
@@ -409,7 +430,7 @@ ${button(`${siteUrl()}/quiero-ser-embajador`, 'Ver los requisitos')}`,
   ...(cat ? [['Categoría', esc(cat)]] : []),
 ])}
 ${a.description ? callout(esc(a.description).replace(/\n/g, '<br>'), 'soft') : ''}
-${button(`${siteUrl()}/admin/solicitudes`, 'Revisar solicitud')}`,
+${button(`${siteUrl()}/admin/solicitudes`, joined ? 'Ver registro' : 'Revisar solicitud')}`,
     }),
   };
 }
@@ -429,7 +450,8 @@ export async function render(sb: SupabaseClient, row: OutboxRow, contact?: Conta
     case 'bienvenida': return welcome(ctx, row.ref_id);
     case 'premio_ruleta': return wheelPrize(ctx, row.ref_id);
     case 'producto_revisado': return productReviewed(ctx, row.ref_id, row.payload);
-    case 'solicitud_recibida': case 'solicitud_admin': case 'solicitud_rechazada': return application(ctx, row.kind, row.ref_id);
+    case 'solicitud_recibida': case 'solicitud_admin': case 'solicitud_rechazada':
+    case 'embajador_bienvenida': case 'embajador_admin': return application(ctx, row.kind, row.ref_id);
   }
   const o = await loadOrder(sb, row.ref_id);
   if (!o) return null;

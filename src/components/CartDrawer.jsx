@@ -7,9 +7,8 @@ import { HashLink } from './HashLink.jsx';
 import { Icon, ProductArt } from './ui.jsx';
 
 export function CartDrawer() {
-  const { lines, subtotal, missing, freeShipping, setQty, open, setOpen, notify } = useCart();
+  const { lines, subtotal, setQty, open, setOpen, notify } = useCart();
   const navigate = useNavigate();
-  const pct = Math.min(100, (subtotal / freeShipping) * 100);
   // Sugerencias personalizadas para completar la caja (solo con el carrito abierto).
   const box = useCompleteBox({ limit: 2, enabled: open && lines.length > 0 });
 
@@ -27,14 +26,7 @@ export function CartDrawer() {
           <h3>Tu caja del Huila</h3>
           <button className="icon-btn" type="button" aria-label="Cerrar carrito" onClick={() => setOpen(false)}><Icon name="close" size={22} /></button>
         </div>
-        <div className="ship">
-          {missing > 0 ? (
-            <>Agrega <b>{money(missing)}</b> más y tu envío es <b>gratis</b></>
-          ) : (
-            <><b className="ok">¡Tu envío es gratis!</b> Todo llega en una sola caja.</>
-          )}
-          <div className="bar"><i style={{ width: `${pct}%` }} /></div>
-        </div>
+        <div className="ship">El envío se calcula al pagar, según tu ciudad. Todo llega en <b>una sola caja</b>.</div>
         <div className="items">
           {lines.length ? (
             lines.map((l) => (
@@ -62,9 +54,9 @@ export function CartDrawer() {
         </div>
         {lines.length > 0 && box.items.length > 0 && (
           <div className="upsell">
-            <p className="upsell-title">{missing > 0 ? 'Completa tu envío gratis' : 'Suma otro sabor'}</p>
+            <p className="upsell-title">Suma otro sabor</p>
             <div className="upsell-list">
-              {box.items.map((p) => <UpsellRow key={p.id} p={p} missing={missing} onPick={() => setOpen(false)} />)}
+              {box.items.map((p) => <UpsellRow key={p.id} p={p} onPick={() => setOpen(false)} />)}
             </div>
           </div>
         )}
@@ -82,14 +74,14 @@ export function CartDrawer() {
 }
 
 export function MobileBar() {
-  const { count, subtotal, missing, setOpen } = useCart();
+  const { count, subtotal, setOpen } = useCart();
   const { pathname } = useLocation();
   const hidden = pathname === '/checkout' || pathname === '/carrito';
   return (
     <div className={`mbar${count && !hidden ? ' show' : ''}`}>
       <div className="t">
         <b>{money(subtotal)}</b>
-        <span>{missing > 0 ? `Faltan ${money(missing)} para envío gratis` : 'Envío gratis activado'}</span>
+        <span>Envío según tu ciudad</span>
       </div>
       <button className="btn btn-buy btn-sm" type="button" onClick={() => setOpen(true)}>Ver carrito</button>
     </div>

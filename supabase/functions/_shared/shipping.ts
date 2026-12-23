@@ -23,16 +23,30 @@ export function boxFor(pkg: Pkg, boxWeightG: number) {
   return { weight, length: side, width: side, height: side };
 }
 
-/** La más barata; a igual precio, la más rápida. */
+/** La transportadora más barata de las que devuelve la bodega. */
 export function pickCourier(list: HokoQuotation[]): HokoQuotation | null {
-  const days = (d: string) => Number(String(d ?? '').match(/\d+/g)?.pop() ?? 99);
-  return [...list].sort((a, b) => Number(a.freight) - Number(b.freight) || days(a.days) - days(b.days))[0] ?? null;
+  return [...list].sort((a, b) => a.freight - b.freight)[0] ?? null;
+}
+
+type Line = { product_id: string; variant_id: string | null };
+
+/**
+ * stock_id de la bodega de lo que lleva el pedido: la cotización se arma con ellos (de ahí
+ * sale la bodega de origen). Las medidas van aparte porque la bodega no recibe cantidades al
+ * cotizar: sin medidas cobraría 12 unidades como si fueran 1.
+ */
+async function stockIdsFor(sb: SupabaseClient, lines: Line[]): Promise<string> {
+  const { data, error } = await sb.from('hoko_items').select('product_id, variant_id, hoko_stock_id')
+    .in('product_id', [...new Set(lines.map((l) => l.product_id))]).not('hoko_stock_id', 'is', null);
+  if (error) throw error;
+  const ids = lines.map((l) => (data ?? []).find((i) => i.product_id === l.product_id && (i.variant_id ?? null) === (l.variant_id ?? null))?.hoko_stock_id);
+  return [...new Set(ids.filter(Boolean))].sort((a, b) => Number(a) - Number(b)).join(',');
 }
 
 type Ensure = { id: string | null; message?: string };
 
-async function ensureQuote(sb: SupabaseClient, city: string, department: string, pkg: Pkg): Promise<Ensure> {
-  const { data: set } = await sb.from('shipping_settings').select('hoko_stock_id, hoko_extra, box_weight_g').maybeSingle();
+async function ensureQuote(sb: SupabaseClient, city: string, department: string, pkg: Pkg, lines: Line[]): Promise<Ensure> {
+  const { data: set } = await sb.from('shipping_settings').select('hoko_extra, box_weight_g').maybeSingle();
   const [keyR, cityR] = await Promise.all([
     sb.rpc('shipping_address_key', { p_city: city, p_department: department }),
     sb.rpc('hoko_find_city', { p_city: city, p_department: department }),
@@ -55,30 +69,34 @@ async function ensureQuote(sb: SupabaseClient, city: string, department: string,
     }
   }
 
+  const box = boxFor(pkg, set?.box_weight_g ?? 300);
+
   // Caché: misma dirección, mismo paquete y mismo valor declarado.
   const { data: cached } = await sb.from('shipping_quotes').select('id')
     .eq('address_key', addressKey).eq('weight_g', pkg.weight_g).eq('declared_value', pkg.declared_value)
+    .contains('package', box)
     .gt('expires_at', new Date(Date.now() + 2 * 60_000).toISOString())
     .order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (cached) return { id: cached.id };
 
-  const box = boxFor(pkg, set?.box_weight_g ?? 300);
   const base = { address_key: addressKey, city_id: cityId, weight_g: pkg.weight_g, declared_value: pkg.declared_value, package: box };
 
-  let hokoDown = !hokoConfigured() || !set?.hoko_stock_id;
+  const stockIds = await stockIdsFor(sb, lines);
+  if (!stockIds) console.error('shipping: ningún producto del pedido tiene stock_id en la bodega');
+  let hokoDown = !hokoConfigured() || !stockIds;
   if (!hokoDown && cityId !== null) {
     try {
       const options = await quotation(sb, {
-        stockIds: String(set!.hoko_stock_id), cityTo: cityId, payment: PAYMENT_CREDIT, declaredValue: pkg.declared_value, ...box,
+        stockIds, cityTo: cityId, payment: PAYMENT_CREDIT, declaredValue: pkg.declared_value, ...box,
       });
       const best = pickCourier(options);
       if (!best) {
         return { id: null, message: 'Por ahora ninguna transportadora llega a esa ciudad. Escríbenos por WhatsApp y buscamos cómo enviártelo.' };
       }
-      const freight = Math.round(Number(best.freight));
+      const freight = Math.round(best.freight);
       const { data, error } = await sb.from('shipping_quotes').insert({
         ...base, source: 'hoko', freight, charge: roundUp(freight + (set?.hoko_extra ?? 0)),
-        courier_id: best.courier_id, courier_name: best.courier_name, days: best.days, payment: PAYMENT_CREDIT,
+        courier_id: best.courier_id, courier_name: best.courier_name, payment: PAYMENT_CREDIT,
         options, expires_at: new Date(Date.now() + HOKO_TTL_MIN * 60_000).toISOString(),
       }).select('id').single();
       if (error) throw error;
@@ -132,7 +150,7 @@ export async function withShipping(sb: SupabaseClient, payload: Record<string, u
     return { payload: clean, quote };
   }
 
-  const r = await ensureQuote(sb, city, department, quote.package);
+  const r = await ensureQuote(sb, city, department, quote.package, (quote.lines ?? []) as Line[]);
   if (!r.id) {
     quote.problems = [...(quote.problems ?? []), { type: 'shipping', message: r.message }];
     return { payload: clean, quote };

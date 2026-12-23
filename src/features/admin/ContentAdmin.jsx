@@ -246,8 +246,8 @@ function SiteTexts() {
     setSt({ hero: q.data.settings.hero || {}, announcements: q.data.settings.announcements || [], contact: q.data.settings.contact || {}, welcome_coupon: q.data.settings.welcome_coupon || { code: null }, announce_bar: { visible: true, xmas: true, xmas_text: '', ...q.data.settings.announce_bar } });
     const sh = q.data.shipping || {};
     setShip({
-      free_shipping_threshold: sh.free_shipping_threshold ?? 150000, flat_rate: sh.flat_rate ?? '', rates: Object.entries(sh.base_rates || {}),
-      provider: sh.provider || 'tarifas', hoko_stock_id: sh.hoko_stock_id ?? '', hoko_extra: sh.hoko_extra ?? 0,
+      flat_rate: sh.flat_rate ?? '', rates: Object.entries(sh.base_rates || {}),
+      provider: sh.provider || 'tarifas', hoko_extra: sh.hoko_extra ?? 0,
       box_weight_g: sh.box_weight_g ?? 300, default_item_weight_g: sh.default_item_weight_g ?? 500,
     });
   }, [q.data]);
@@ -264,8 +264,8 @@ function SiteTexts() {
   const saveShipping = async () => {
     const base_rates = Object.fromEntries(ship.rates.filter(([k, v]) => k.trim() && Number(v) > 0).map(([k, v]) => [k.trim(), Number(v)]));
     const { error } = await supabase.from('shipping_settings').update({
-      free_shipping_threshold: Number(ship.free_shipping_threshold) || 0, flat_rate: ship.flat_rate === '' ? null : Number(ship.flat_rate), base_rates,
-      provider: ship.provider, hoko_stock_id: ship.hoko_stock_id === '' ? null : Number(ship.hoko_stock_id),
+      flat_rate: ship.flat_rate === '' ? null : Number(ship.flat_rate), base_rates,
+      provider: ship.provider,
       hoko_extra: Number(ship.hoko_extra) || 0, box_weight_g: Number(ship.box_weight_g) || 0, default_item_weight_g: Number(ship.default_item_weight_g) || 500,
     }).eq('id', true);
     if (error) return notify(friendlyError(error), 'error');
@@ -321,6 +321,7 @@ function SiteTexts() {
           <Field id="c-ig" label="Instagram"><input id="c-ig" type="url" value={st.contact.instagram || ''} onChange={setC('instagram')} /></Field>
           <Field id="c-fb" label="Facebook"><input id="c-fb" type="url" value={st.contact.facebook || ''} onChange={setC('facebook')} /></Field>
           <Field id="c-tt" label="TikTok"><input id="c-tt" type="url" value={st.contact.tiktok || ''} onChange={setC('tiktok')} /></Field>
+          <Field id="c-gr" label="Enlace para opinar en Google" optional hint="Perfil de Empresa en Google → Pedir opiniones. Vacío = no se muestra el botón."><input id="c-gr" type="url" value={st.contact.google_reviews || ''} onChange={setC('google_reviews')} placeholder="https://g.page/r/…/review" /></Field>
         </div>
         <div className="form-actions"><button type="button" className="btn btn-green" onClick={saveSettings}>Guardar textos</button></div>
       </section>
@@ -328,8 +329,7 @@ function SiteTexts() {
       <section className="panel form">
         <h2 className="panel-title">Envíos</h2>
         <div className="form-2">
-          <Field id="s-free" label="Envío gratis desde (COP)" hint={`Hoy: ${money(Number(ship.free_shipping_threshold) || 0)}`}><input id="s-free" inputMode="numeric" value={ship.free_shipping_threshold} onChange={(e) => setShip({ ...ship, free_shipping_threshold: e.target.value })} /></Field>
-          <Field id="s-flat" label="Tarifa general (COP)" hint="Se cobra si la ciudad o el departamento no tienen tarifa propia."><input id="s-flat" inputMode="numeric" value={ship.flat_rate} onChange={(e) => setShip({ ...ship, flat_rate: e.target.value })} /></Field>
+          <Field id="s-flat" label="Tarifa general (COP)" hint="Respaldo: solo se cobra si la bodega no responde y la ciudad o el departamento no tienen tarifa propia."><input id="s-flat" inputMode="numeric" value={ship.flat_rate} onChange={(e) => setShip({ ...ship, flat_rate: e.target.value })} /></Field>
         </div>
         <p className="muted small">Tarifas por ciudad o departamento (escríbelos igual que en el formulario de dirección: “Bogotá”, “Antioquia”…).</p>
         {ship.rates.map(([k, v], i) => (
@@ -383,9 +383,6 @@ function HokoSettings({ ship, setShip }) {
             <option value="hoko">Cotizar con la bodega</option>
           </select>
         </Field>
-        <Field id="s-stock" label="ID del stock en la bodega" hint="El stock de tu bodega del Huila con el que se cotiza (ej. un producto “Caja Mercado Origen”).">
-          <input id="s-stock" inputMode="numeric" value={ship.hoko_stock_id} onChange={set('hoko_stock_id')} />
-        </Field>
         <Field id="s-extra" label="Valor extra por envío (COP)" hint="Se suma al flete de la bodega: empaque, manejo. El total se redondea a la centena.">
           <input id="s-extra" inputMode="numeric" value={ship.hoko_extra} onChange={set('hoko_extra')} />
         </Field>
@@ -402,7 +399,7 @@ function HokoSettings({ ship, setShip }) {
           {busy === 'sync' ? 'Sincronizando…' : 'Sincronizar ciudades de la bodega'}
         </button>
       </div>
-      <p className="muted small">Cotización de prueba (guarda primero el ID del stock):</p>
+      <p className="muted small">Cotización de prueba (solo consulta, no crea ningún envío):</p>
       <div className="badge-row">
         <input aria-label="Ciudad" value={test.city} onChange={(e) => setTest({ ...test, city: e.target.value })} placeholder="Ciudad" />
         <input aria-label="Departamento" value={test.department} onChange={(e) => setTest({ ...test, department: e.target.value })} placeholder="Departamento" />
@@ -416,12 +413,12 @@ function HokoSettings({ ship, setShip }) {
           <p className="muted small">Ciudad bodega #{result.city_id} · caja {result.box.length}×{result.box.width}×{result.box.height} cm · {result.box.weight} kg · declarado {money(result.declared_value)}</p>
           {result.options.length === 0 ? <p className="muted small">Ninguna transportadora disponible para ese destino.</p> : (
             <table className="table">
-              <thead><tr><th>Transportadora</th><th className="num">Flete</th><th className="num">Cliente paga</th><th>Días</th></tr></thead>
+              <thead><tr><th>Transportadora</th><th className="num">Flete</th><th className="num">Cliente paga</th></tr></thead>
               <tbody>
                 {[...result.options].sort((a, b) => a.freight - b.freight).map((o) => (
                   <tr key={o.courier_id}>
                     <td>{o.courier_name}</td><td className="num">{money(o.freight)}</td>
-                    <td className="num">{money(Math.ceil((Number(o.freight) + Number(result.extra || 0)) / 100) * 100)}</td><td>{o.days}</td>
+                    <td className="num">{money(Math.ceil((Number(o.freight) + Number(result.extra || 0)) / 100) * 100)}</td>
                   </tr>
                 ))}
               </tbody>

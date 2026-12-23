@@ -411,6 +411,7 @@ nav.main a:hover { color: var(--verde); background: var(--verde-50); }
 .proof > div > svg { flex-shrink: 0; color: var(--ocre-600); }
 .proof b { color: var(--ink); }
 .gov-proof img { width: 92px; height: auto; flex-shrink: 0; }
+.gov-proof .gov-neiva { width: 44px; }
 @media (max-width: 900px) { .proof { grid-template-columns: 1fr; } }
 
 /* Embajadores */
@@ -530,11 +531,15 @@ nav.main a:hover { color: var(--verde); background: var(--verde-50); }
 .foot-ally-kicker { font-size: 13px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: var(--verde); }
 .foot-ally-copy p { margin: 0; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.45; font-weight: 700; color: var(--ink-2); text-wrap: pretty; }
 .foot-ally-copy b { color: var(--verde-800); }
-.foot-ally-logo { width: clamp(280px, 34vw, 460px); height: auto; }
+.foot-ally-logos { display: flex; align-items: center; gap: clamp(20px, 2.6vw, 40px); }
+.foot-ally-logo { width: clamp(220px, 27vw, 370px); height: auto; }
+.foot-ally-neiva { width: clamp(84px, 9vw, 120px); height: auto; flex-shrink: 0; }
 @media (max-width: 700px) {
   .foot-ally { grid-template-columns: 1fr; justify-items: center; text-align: center; margin-bottom: 40px; }
   .foot-ally-copy { justify-items: center; }
-  .foot-ally-logo { width: min(100%, 360px); }
+  .foot-ally-logos { gap: 18px; max-width: 100%; }
+  .foot-ally-logo { width: min(62vw, 280px); flex-shrink: 1; min-width: 0; }
+  .foot-ally-neiva { width: 78px; }
 }
 .foot-pay { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 40px; }
 .foot-pay { gap: 10px; }

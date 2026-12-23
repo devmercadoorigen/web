@@ -48,14 +48,23 @@ begin
   if (select count(*) from public.kit_summaries where is_available) <> 3 then raise exception 'FALLO · kits disponibles'; end if;
   raise notice 'OK · anon ve los 3 kits disponibles con su ahorro calculado';
 
-  insert into public.ambassador_applications (name, email, phone, description, data_policy_accepted_at)
-  values ('Productora de prueba', 'p@test.local', '3000000000', 'Hago café en La Plata', now());
+  begin
+    insert into public.ambassador_applications (name, email, phone, description, data_policy_accepted_at)
+    values ('Productora de prueba', 'p@test.local', '3000000000', 'Hago café en La Plata', now());
+    raise exception 'FALLO · anon inserta solicitudes';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.become_ambassador('{}'::jsonb);
+    raise exception 'FALLO · anon crea un embajador';
+  exception when insufficient_privilege then null;
+  end;
   begin
     perform 1 from public.ambassador_applications;
     raise exception 'FALLO · anon lee solicitudes';
   exception when insufficient_privilege then null;
   end;
-  raise notice 'OK · anon envía "Quiero ser embajador" pero no puede leer las solicitudes';
+  raise notice 'OK · anon no toca las solicitudes ni crea embajadores sin cuenta';
 
   begin
     insert into public.products (ambassador_id, category_id, name, price)
@@ -107,8 +116,24 @@ end $$;
 reset role;
 
 \echo '--- Embajador (Chocolate Mamá Susana, EM0004) ---'
+update public.ambassadors set video_url = null where code = 'EM0004';
 set local role authenticated;
 select set_config('request.jwt.claims', '{"role":"authenticated","sub":"00000000-0000-4000-8000-0000000000e1"}', true);
+do $$
+begin
+  insert into public.products (ambassador_id, category_id, name, price, status)
+  select public.my_ambassador_id(), c.id, 'Sin perfil completo', 42000, 'pendiente' from public.categories c where c.code = 'CHO';
+  raise exception 'FALLO · publicó con el perfil incompleto' using errcode = 'XX000';
+exception when raise_exception then raise notice 'OK · sin perfil completo no se publica';
+end $$;
+reset role;
+-- Perfil completo para el resto de las pruebas
+update public.ambassadors set avatar_url = 'x', cover_urls = '{x}', short_description = 'x', story_origin = 'x', story_present = 'x', story_future = 'x',
+  video_url = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' where code = 'EM0004';
+insert into public.ambassador_documents (ambassador_id, kind, path, issued_at)
+select a.id, k, 'x', current_date from public.ambassadors a, unnest(array['camara_comercio', 'rut']) k where a.code = 'EM0004';
+update public.ambassador_private set bank_info = '{"numero": "1"}' where ambassador_id = (select id from public.ambassadors where code = 'EM0004');
+set local role authenticated;
 do $$
 declare v_sku text; v_status public.product_status; v_rows int;
 begin
@@ -152,6 +177,15 @@ begin
     raise exception 'FALLO · cambió su municipio';
   exception when insufficient_privilege then raise notice 'OK · edita su vitrina pero no su municipio';
   end;
+
+  begin
+    perform public.ambassador_save_document('camara_comercio', 'x', current_date - 90);
+    raise exception 'FALLO · aceptó un certificado de más de 60 días';
+  exception when invalid_parameter_value then raise notice 'OK · el certificado de Cámara de Comercio no puede tener más de 60 días';
+  end;
+  perform public.ambassador_save_payout_account('nequi', '300 123 4567', 'Titular Prueba', '1075123456');
+  if (select bank_info ->> 'numero' from public.ambassador_private) <> '3001234567' then raise exception 'FALLO · cuenta para pagos'; end if;
+  raise notice 'OK · el embajador registra su cuenta para pagos';
 
   if (select count(*) from public.orders) <> 0 then raise exception 'FALLO · el embajador ve pedidos'; end if;
   raise notice 'OK · el embajador no ve la tabla de pedidos (datos del cliente)';

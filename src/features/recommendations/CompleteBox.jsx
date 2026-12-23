@@ -23,16 +23,14 @@ export function useCartProductIds() {
 }
 
 /** Fila compacta de sugerencia: "+" agrega; si tiene presentaciones, lleva a elegir. */
-export function UpsellRow({ p, missing, onPick }) {
+export function UpsellRow({ p, onPick }) {
   const { add } = useCart();
-  const closes = missing > 0 && p.price >= missing;
   return (
     <div className="zp">
       <Link to={`/producto/${p.slug}`} className="thumb" onClick={onPick} tabIndex={-1} aria-hidden="true"><ProductArt {...p} alt="" /></Link>
       <div>
         <Link to={`/producto/${p.slug}`} className="zp-name" onClick={onPick}><b>{p.name}</b></Link>
         {p.maker} · {money(p.price)}
-        {closes && <span className="zp-note">Con este llegas al envío gratis</span>}
       </div>
       {p.hasVariants ? (
         <Link to={`/producto/${p.slug}`} className="zp-go" aria-label={`Elegir presentación de ${p.name}`} onClick={onPick}><Icon name="arrow" size={18} stroke={2.4} /></Link>
@@ -43,24 +41,19 @@ export function UpsellRow({ p, missing, onPick }) {
   );
 }
 
-/**
- * "Completa tu caja": sugerencias personalizadas que ayudan a llegar al envío
- * gratis (o a sumar otro sabor si ya llegó). Sin datos aún, usa la sugerencia local.
- */
+/** Sugerencias personalizadas para sumar a la caja. Sin datos aún, usa la sugerencia local. */
 export function useCompleteBox({ limit = 3, enabled = true } = {}) {
-  const { items, missing } = useCart();
+  const { items } = useCart();
   const { products } = useCatalog();
   const exclude = useCartProductIds();
-  const recs = useRecommendations({ exclude, target: missing }, { limit, enabled });
+  const recs = useRecommendations({ exclude }, { limit, enabled });
   const fallback = useMemo(() => {
-    const target = missing || 40000;
+    const target = 40000;
     return products
       .filter((p) => !items[p.cartKey] && !exclude.includes(p.id) && p.stock > 0 && !p.hasVariants)
       .sort((a, b) => Math.abs(target - a.price) - Math.abs(target - b.price))
       .slice(0, limit);
-  }, [products, items, exclude, missing, limit]);
-  // Primero los que cierran el envío gratis, conservando el orden del servidor.
+  }, [products, items, exclude, limit]);
   const list = recs.items.length ? recs.items : fallback;
-  const sorted = missing > 0 ? [...list.filter((p) => p.price >= missing), ...list.filter((p) => p.price < missing)] : list;
-  return { items: sorted.slice(0, limit), missing, title: missing > 0 ? 'Completa tu caja' : 'Suma otro sabor' };
+  return { items: list.slice(0, limit), title: 'Suma otro sabor' };
 }

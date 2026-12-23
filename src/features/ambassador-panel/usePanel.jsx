@@ -14,7 +14,8 @@ export function useMyAmbassador() {
         .from('ambassadors')
         .select(`*, municipality:municipalities (name, subregion:subregions (name)),
                  badges:ambassador_badges (label, type, year, sort_order),
-                 private:ambassador_private (commission_rate)`)
+                 private:ambassador_private (commission_rate, bank_info),
+                 documents:ambassador_documents (kind, path, issued_at, uploaded_at)`)
         .eq('profile_id', user.id)
         .maybeSingle();
       if (error) throw error;

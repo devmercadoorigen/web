@@ -61,6 +61,7 @@ export function UserMenu() {
           <Link role="menuitem" to="/cuenta/pedidos"><Icon name="box" size={18} />Mis pedidos</Link>
           <Link role="menuitem" to="/cuenta/deseos"><Icon name="heart" size={18} />Lista de deseos</Link>
           {role === 'embajador' && <Link role="menuitem" to="/panel"><Icon name="leaf" size={18} />Panel de embajador</Link>}
+          {role === 'cliente' && <Link role="menuitem" to="/quiero-ser-embajador"><Icon name="leaf" size={18} />Quiero ser embajador</Link>}
           {role === 'admin' && <Link role="menuitem" to="/admin"><Icon name="shield" size={18} />Administración</Link>}
           <button role="menuitem" type="button" onClick={logout}><Icon name="logout" size={18} />Cerrar sesión</button>
         </div>

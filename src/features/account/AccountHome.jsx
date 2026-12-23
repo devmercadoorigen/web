@@ -91,6 +91,7 @@ export default function AccountHome() {
           <Link to="/cuenta/deseos" className="quick"><Icon name="heart" size={20} />Lista de deseos</Link>
           <Link to="/cuenta/direcciones" className="quick"><Icon name="pin" size={20} />Direcciones</Link>
           {role === 'embajador' && <Link to="/panel" className="quick"><Icon name="leaf" size={20} />Panel de embajador</Link>}
+          {role === 'cliente' && <Link to="/quiero-ser-embajador" className="quick"><Icon name="leaf" size={20} />Quiero ser embajador</Link>}
           {role === 'admin' && <Link to="/admin" className="quick"><Icon name="shield" size={20} />Administración</Link>}
         </div>
       </div>

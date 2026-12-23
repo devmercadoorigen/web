@@ -276,9 +276,9 @@ a{color:var(--v)}
         <h1>Tu panel de embajador, paso a paso</h1>
         <p class="lead" style="margin-top:14px">Todo lo que necesitas para vender en Mercado Origen: subir tus productos, mandar tu mercancía a la bodega con su hoja impresa y saber cuánto te vamos a pagar.</p>
         <nav class="jump" aria-label="Lo más importante">
-          <a href="#subir"><b>1</b>Subir un producto</a>
-          <a href="#hoja"><b>2</b>Imprimir la hoja de envío</a>
-          <a href="#panel"><b>3</b>Conocer el panel</a>
+          <a href="#perfil"><b>1</b>Completar tu perfil</a>
+          <a href="#subir"><b>2</b>Subir un producto</a>
+          <a href="#hoja"><b>3</b>Imprimir la hoja de envío</a>
         </nav>
       </div>
       <p class="tag-sample">Las pantallas de esta guía usan una marca de ejemplo.</p>
@@ -331,7 +331,7 @@ a{color:var(--v)}
 
 <nav class="toc" aria-label="Secciones de la guía">
   <div class="in">
-    <a href="#entrar">Entrar</a><a href="#panel">El panel</a><a href="#subir">Subir producto</a><a href="#estados">Estados</a><a href="#envio">Envío a la bodega</a><a href="#hoja">Imprimir la hoja</a><a href="#pagos">Pagos</a><a href="#perfil">Perfil</a><a href="#dudas">Dudas</a>
+    <a href="#entrar">Entrar</a><a href="#perfil">Tu perfil</a><a href="#panel">El panel</a><a href="#subir">Subir producto</a><a href="#estados">Estados</a><a href="#envio">Envío a la bodega</a><a href="#hoja">Imprimir la hoja</a><a href="#pagos">Pagos</a><a href="#dudas">Dudas</a>
   </div>
 </nav>
 
@@ -366,16 +366,52 @@ a{color:var(--v)}
   </div>
 </section>
 
-<!-- 2 Panel -->
-<section class="band" id="panel" style="background:var(--bg2)">
+<!-- 2 Perfil -->
+<section class="band" id="perfil" style="background:var(--bg2)">
+  <div class="in split rev">
+    <div class="win full" role="img" aria-label="Pantalla Mi perfil">
+      <div class="bar"><i></i><i></i><i></i><span>mercadoorigen › panel › perfil</span></div>
+      <div style="background:var(--bg);padding:16px;display:grid;gap:12px">
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="height:130px;background:url({{IMG:img/found/finca-cafetera-pitalito-480.webp}}) center 40%/cover;display:flex;justify-content:flex-end;align-items:flex-start;padding:10px"><span class="btn o" style="min-height:32px">Agregar fotos</span></div>
+          <div style="display:flex;gap:14px;align-items:center;padding:0 16px 16px;flex-wrap:wrap">
+            <span style="width:84px;height:84px;border-radius:50%;background:var(--o);border:4px solid #fff;margin-top:-36px;display:grid;place-items:center;font-weight:900;font-size:26px">LM</span>
+            <dl class="rs" style="font-size:13px"><dt>Código</dt><dd class="mono">EM0012</dd><dt>Municipio</dt><dd>Pitalito · Sur</dd></dl>
+          </div>
+        </div>
+        <div class="card form">
+          <div class="fl"><label>Nombre comercial</label><div class="inp">Café La Montaña</div></div>
+          <div class="fl"><label>Frase corta</label><div class="inp">Café de altura cultivado por tres generaciones</div></div>
+          <div class="fl"><label>Cómo empezó todo</label><div class="inp" style="white-space:normal;min-height:56px">Mi abuelo sembró los primeros cafetos en 1968…</div></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="sec-h"><span class="num">2</span><div><h2>Primero, completa tu perfil</h2><p class="lead">Es lo primero que debes hacer: así te presentamos a los clientes. Entra a <b>Mi perfil</b>; arriba ves los pasos que te faltan. <b>Hasta completarlos no puedes publicar productos</b>, solo guardarlos como borrador.</p></div></div>
+      <ol class="steps">
+        <li><div><h3>Tu logo</h3><p>La foto de perfil es siempre el <b>logo de tu marca</b>. Tócala, elige la imagen y ajusta el tamaño para que quepa completo en el círculo.</p></div></li>
+        <li><div><h3>Hasta cinco fotos de portada</h3><p>Tu finca, taller, proceso o equipo, en fotos horizontales. Pasan solas cada 4 segundos.</p></div></li>
+        <li><div><h3>Revisa tu municipio</h3><p>Debe ser donde queda tu cultivo, taller o fábrica. Si no es el correcto, escríbenos desde ahí mismo.</p></div></li>
+        <li><div><h3>Tu marca y tu historia</h3><p>Nombre comercial, una frase corta (hasta 280 letras), <b>cómo empezó todo</b>, <b>dónde estás hoy</b> y <b>lo que sueñas</b>. Solo las redes, la página web y el WhatsApp son opcionales.</p></div></li>
+        <li><div><h3>Tu video de presentación</h3><p>Cuenta en uno o dos minutos quién eres, dónde produces y qué hace especial tu producto. Súbelo a YouTube como Público o No listado, toca <b>Compartir</b> y pega el enlace.</p></div></li>
+        <li><div><h3>Tus documentos</h3><p>El <b>certificado de registro mercantil</b> de la Cámara de Comercio, de máximo 60 días, y el <b>RUT</b>. En PDF o foto; son privados.</p></div></li>
+        <li><div><h3>Dónde te pagamos</h3><p>Una <b>cuenta bancaria</b>, <b>Nequi</b> o <b>llave</b>, con el nombre y el documento del titular.</p></div></li>
+      </ol>
+      <p style="margin-top:14px;color:var(--ink2)">El municipio y las insignias los cambia Mercado Origen. Si algo no está bien, escríbenos.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 Panel -->
+<section class="band" id="panel">
   <div class="in">
-    <div class="sec-h"><span class="num">2</span><div><h2>Así está organizado tu panel</h2><p class="lead">Cinco secciones en el menú de la izquierda. En el celular el menú aparece arriba y se desliza de lado.</p></div></div>
+    <div class="sec-h"><span class="num">3</span><div><h2>Así está organizado tu panel</h2><p class="lead">Cinco secciones en el menú de la izquierda. En el celular el menú aparece arriba y se desliza de lado.</p></div></div>
     <div class="menu">
       <div class="mi"><span class="ic"><svg><use href="#i-leaf"/></svg></span><h3>Inicio</h3><p>El resumen de tu negocio: ventas del mes, unidades, saldo por pagarte, calificación y cuántos productos tienes publicados.</p></div>
       <div class="mi"><span class="ic"><svg><use href="#i-bag"/></svg></span><h3>Mis productos</h3><p>Sube productos nuevos, edítalos, mira cómo se ven en la tienda, deshabilítalos o habilítalos.</p></div>
       <div class="mi"><span class="ic"><svg><use href="#i-truck"/></svg></span><h3>Bodega</h3><p>Crea los envíos de mercancía a la bodega, imprime su hoja y sigue cada envío hasta que quede a la venta.</p></div>
       <div class="mi"><span class="ic"><svg><use href="#i-card"/></svg></span><h3>Mis pagos</h3><p>Lo que te debemos, las ventas de este periodo con la comisión descontada y el historial de transferencias.</p></div>
-      <div class="mi"><span class="ic"><svg><use href="#i-user"/></svg></span><h3>Mi perfil</h3><p>Tu foto, la portada, la historia de tu marca y tus redes. Es lo que ven los clientes en tu página de embajador.</p></div>
+      <div class="mi"><span class="ic"><svg><use href="#i-user"/></svg></span><h3>Mi perfil</h3><p>Tu logo, las portadas, tu historia y tu video, que ven los clientes; y tus documentos y tu cuenta para pagos, que son privados.</p></div>
     </div>
     <div class="kexp">
       <div><b>Ventas del mes</b><span>Cuánto has vendido este mes y cómo vas frente al anterior.</span></div>
@@ -386,8 +422,8 @@ a{color:var(--v)}
   </div>
 </section>
 
-<!-- 3 Subir producto -->
-<section class="band" id="subir">
+<!-- 4 Subir producto -->
+<section class="band" id="subir" style="background:var(--bg2)">
   <div class="in split rev">
     <div class="sticky">
       <div class="win full" role="img" aria-label="Formulario para subir un producto" style="position:relative">
@@ -409,32 +445,36 @@ a{color:var(--v)}
               <div class="fl"><label>Categoría</label><div class="inp">Café ▾</div></div>
               <div class="fl"><label>Resumen</label><div class="inp">Notas a panela y frutos rojos, de Pitalito</div><small>Aparece en la tarjeta del producto · 42/280</small></div>
             </div>
+            <div class="card form"><h4 style="margin:0"><span class="sn">4</span>Empaque y medidas</h4>
+              <div class="fl"><label>Empaque de cada unidad</label><div class="inp">Bolsa plástica con cierre ziploc</div></div>
+              <div class="four"><div class="fl"><label>Alto (cm)</label><div class="inp">20</div></div><div class="fl"><label>Ancho (cm)</label><div class="inp">12</div></div><div class="fl"><label>Fondo (cm)</label><div class="inp">6</div></div><div class="fl"><label>Peso (g)</label><div class="inp">540</div></div></div>
+            </div>
           </div>
           <div class="form">
-            <div class="card form"><h4 style="margin:0"><span class="sn">5</span>Precio y peso</h4>
+            <div class="card form"><h4 style="margin:0"><span class="sn">6</span>Precio</h4>
               <div class="fl"><label>Precio de venta (COP)</label><div class="inp">32000</div></div>
-              <div class="fl"><label>Precio antes <small>(opcional)</small></label><div class="inp">38000</div></div>
+              <div class="fl"><label>Precio antes de descuento <small>(opcional)</small></label><div class="inp">38000</div></div>
               <div class="price"><s>$ 38.000</s>$ 32.000</div>
-              <div class="fl"><label>Peso (g)</label><div class="inp">540</div></div>
               <div class="note"><svg width="16" height="16" style="flex:none"><use href="#i-truck"/></svg>Tu inventario se guarda en la bodega.</div>
             </div>
-            <span class="btn g" style="width:100%"><span class="sn" style="box-shadow:none">6</span>Publicar</span>
+            <span class="btn g" style="width:100%"><span class="sn" style="box-shadow:none">7</span>Publicar</span>
             <span class="btn o" style="width:100%">Guardar borrador</span>
           </div>
         </div>
       </div>
     </div>
     <div>
-      <div class="sec-h"><span class="num">3</span><div><h2>Sube un producto</h2><p class="lead">Ve a <b>Mis productos</b> y pulsa <b>Subir producto</b>. Se llena en una sola pantalla.</p></div></div>
+      <div class="sec-h"><span class="num">4</span><div><h2>Sube un producto</h2><p class="lead">Ve a <b>Mis productos</b> y pulsa <b>Subir producto</b>. Se llena en una sola pantalla.</p></div></div>
       <ol class="steps">
         <li><div><h3>Abre el formulario</h3><p>Desde Inicio o desde Mis productos, botón verde <b>Subir producto</b>.</p></div></li>
         <li><div><h3>Sube tus fotos</h3><p>Arrastra las fotos o tócalas para elegirlas desde el celular. Hasta <b>8 fotos</b>; nosotros las optimizamos.</p>
           <ul><li>La <b>primera es la portada</b>: muévela con las flechas.</li><li>Fondo claro y luz natural venden más.</li></ul></div></li>
         <li><div><h3>Escribe la información</h3>
           <ul><li><b>Nombre</b>: qué es, presentación y lo que lo hace único. Ej.: <i>Chocolate de mesa 100% cacao · 500 g</i>.</li><li><b>Categoría</b>: elígela de la lista.</li><li><b>Resumen</b> (hasta 280 letras): sale en la tarjeta del producto.</li><li><b>Descripción</b>: ingredientes, proceso, cómo se usa, de qué finca o taller viene.</li></ul></div></li>
-        <li><div><h3>Variantes, si las tienes</h3><p>Opciones del mismo producto <b>al mismo precio</b>, como <i>en grano</i> o <i>molido</i>. Si un tamaño cuesta distinto (250 g y 500 g), súbelo como otro producto. El código (SKU) de cada variante se crea solo.</p></div></li>
-        <li><div><h3>Precio y peso</h3>
-          <ul><li><b>Precio de venta</b> en pesos, sin puntos (mínimo $500). Toca el signo <b>!</b> para ver qué comisión le corresponde (<a href="#comision">tabla de comisiones</a>).</li><li><b>Precio antes</b>: solo si está en oferta; se muestra tachado.</li><li><b>Peso en gramos</b> del producto empacado.</li><li>Marca la casilla si es <b>bebida alcohólica</b> (solo mayores de 18).</li></ul></div></li>
+        <li><div><h3>Empaque y medidas</h3><p>Describe el empaque de cada unidad (caja plástica transparente, bolsa con cierre ziploc…) y escribe <b>alto, ancho, fondo</b> en centímetros y <b>peso</b> en gramos de una unidad ya empacada. Con el peso y las medidas se calcula el costo del envío.</p></div></li>
+        <li><div><h3>Variantes, si las tienes</h3><p>Opciones del mismo producto <b>al mismo precio</b>, como <i>en grano</i> o <i>molido</i>. Si un tamaño cuesta distinto (250 g y 500 g), súbelo como otro producto. Cada variante lleva sus propias medidas y peso. El código (SKU) de cada variante se crea solo.</p></div></li>
+        <li><div><h3>Precio</h3>
+          <ul><li><b>Precio de venta</b> en pesos, sin puntos (mínimo $500). Toca el signo <b>!</b> para ver qué comisión le corresponde (<a href="#comision">tabla de comisiones</a>).</li><li><b>Precio antes de descuento</b>: el único dato opcional, solo si está en oferta; se muestra tachado.</li><li>Marca la casilla si es <b>bebida alcohólica</b> (solo mayores de 18).</li></ul></div></li>
         <li><div><h3>Pulsa «Publicar»</h3><p>Tu producto <b>queda publicado de una vez</b> y se crea solo en la bodega. Se verá <b>agotado</b> hasta que la bodega reciba tu mercancía, así que el panel te lleva directo a crear el envío (<a href="#envio">paso 5</a>).</p></div></li>
       </ol>
       <div class="tip"><svg><use href="#i-bulb"/></svg><p>¿No has terminado? Pulsa <b>Guardar borrador</b>: solo tú lo ves y lo terminas después.</p></div>
@@ -442,10 +482,10 @@ a{color:var(--v)}
   </div>
 </section>
 
-<!-- 4 Estados -->
-<section class="band" id="estados" style="background:var(--bg2)">
+<!-- 5 Estados -->
+<section class="band" id="estados">
   <div class="in">
-    <div class="sec-h"><span class="num">4</span><div><h2>Tus productos y sus estados</h2><p class="lead">En <b>Mis productos</b> cada producto muestra su foto, código, precio, unidades en bodega y una etiqueta de estado. Filtra por estado o busca por nombre o SKU.</p></div></div>
+    <div class="sec-h"><span class="num">5</span><div><h2>Tus productos y sus estados</h2><p class="lead">En <b>Mis productos</b> cada producto muestra su foto, código, precio, unidades en bodega y una etiqueta de estado. Filtra por estado o busca por nombre o SKU.</p></div></div>
     <div class="win full" role="img" aria-label="Fila de un producto en Mis productos">
       <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:16px;background:#fff">
         <div style="width:64px;height:64px;border-radius:14px;background:url({{IMG:img/cafe-480.webp}}) 20% 80%/300% no-repeat;flex:none"></div>
@@ -470,10 +510,10 @@ a{color:var(--v)}
   </div>
 </section>
 
-<!-- 5 Envío a la bodega -->
+<!-- 6 Envío a la bodega -->
 <section class="band green" id="envio">
   <div class="in">
-    <div class="sec-h"><span class="num">5</span><div><h2>Manda tu mercancía a la bodega</h2><p class="lead">La bodega guarda tus productos y los despacha a los clientes. Cada caja que mandas lleva una hoja (remisión) para que la bodega sepa qué es y cuántas unidades son. El camino tiene cuatro paradas:</p></div></div>
+    <div class="sec-h"><span class="num">6</span><div><h2>Manda tu mercancía a la bodega</h2><p class="lead">La bodega guarda tus productos y los despacha a los clientes. Cada caja que mandas lleva una hoja (remisión) para que la bodega sepa qué es y cuántas unidades son. El camino tiene cuatro paradas:</p></div></div>
     <div class="route">
       <div class="stop"><span class="dot"><svg><use href="#i-box"/></svg></span><b>Crea el envío</b><span>Eliges el producto y cuántas unidades mandas.</span></div>
       <div class="stop"><span class="dot"><svg><use href="#i-print"/></svg></span><b>Imprime la hoja</b><span>Una copia va en la caja y cada caja lleva su rótulo.</span></div>
@@ -485,8 +525,8 @@ a{color:var(--v)}
         <li><div><h3>Abre «Nuevo envío a la bodega»</h3><p>En <b>Bodega</b> pulsa el botón verde, o en Mis productos pulsa <b>Enviar a la bodega</b> junto al producto. Si acabas de subir un producto, el panel te trae aquí solo.</p></div></li>
         <li><div><h3>Elige producto y cantidad</h3>
           <ul><li>El <b>producto</b> (y la <b>presentación</b>, si tiene variantes: haz una remisión por cada una).</li><li><b>Unidades que envías</b> y <b>en cuántas cajas</b> van.</li><li><b>Notas para la bodega</b>: frágil, lugar fresco, fecha de vencimiento.</li></ul></div></li>
-        <li><div><h3>Mide una unidad ya empacada</h3><p>Largo, ancho y alto en centímetros y peso en gramos. La bodega los usa para guardarla y cotizar los envíos. La próxima vez se llenan solos.</p></div></li>
-        <li><div><h3>Pulsa «Crear remisión e imprimir hoja»</h3><p>Se abre la hoja en una pestaña nueva, lista para imprimir. Sigue con el <a href="#hoja" style="color:#fff">paso 6</a>.</p></div></li>
+        <li><div><h3>Mide una unidad ya empacada</h3><p>Fondo, ancho y alto en centímetros y peso en gramos. La bodega los usa para guardarla y cotizar los envíos. La próxima vez se llenan solos.</p></div></li>
+        <li><div><h3>Pulsa «Crear remisión e imprimir hoja»</h3><p>Se abre la hoja en una pestaña nueva, lista para imprimir. Sigue con el <a href="#hoja" style="color:#fff">paso 7</a>.</p></div></li>
       </ol>
       <div class="win full" role="img" aria-label="Formulario Nuevo envío a la bodega">
         <div class="bar"><i></i><i></i><i></i><span>mercadoorigen › panel › bodega › nueva</span></div>
@@ -498,7 +538,7 @@ a{color:var(--v)}
             <div class="fl"><label>Notas para la bodega <small>(opcional)</small></label><div class="inp">Mantener en lugar fresco</div></div>
           </div>
           <div class="card form"><h4 style="margin:0">Una unidad empacada</h4>
-            <div class="four"><div class="fl"><label>Largo (cm)</label><div class="inp">20</div></div><div class="fl"><label>Ancho (cm)</label><div class="inp">12</div></div><div class="fl"><label>Alto (cm)</label><div class="inp">6</div></div><div class="fl"><label>Peso (g)</label><div class="inp">540</div></div></div>
+            <div class="four"><div class="fl"><label>Fondo (cm)</label><div class="inp">20</div></div><div class="fl"><label>Ancho (cm)</label><div class="inp">12</div></div><div class="fl"><label>Alto (cm)</label><div class="inp">6</div></div><div class="fl"><label>Peso (g)</label><div class="inp">540</div></div></div>
           </div>
           <span class="btn g">Crear remisión e imprimir hoja</span>
         </div>
@@ -507,11 +547,11 @@ a{color:var(--v)}
   </div>
 </section>
 
-<!-- 6 Hoja -->
+<!-- 7 Hoja -->
 <section class="band" id="hoja">
   <div class="in split">
     <div>
-      <div class="sec-h"><span class="num">6</span><div><h2>Imprime la hoja y prepara las cajas</h2><p class="lead">La hoja tiene dos partes: la <b>remisión</b> con todos los datos y los <b>rótulos</b>, uno por caja.</p></div></div>
+      <div class="sec-h"><span class="num">7</span><div><h2>Imprime la hoja y prepara las cajas</h2><p class="lead">La hoja tiene dos partes: la <b>remisión</b> con todos los datos y los <b>rótulos</b>, uno por caja.</p></div></div>
       <ol class="steps">
         <li><div><h3>Pulsa «Imprimir»</h3><p>Es el botón verde arriba de la hoja. En el computador también sirve <b>Ctrl + P</b>. Si no tienes impresora a mano, elige <b>Guardar como PDF</b> e imprímela donde puedas.</p></div></li>
         <li><div><h3>Mete la remisión en la caja</h3><p>Una copia va con la mercancía. Revisa que el producto y las unidades sean los de la hoja.</p></div></li>
@@ -561,11 +601,11 @@ a{color:var(--v)}
   </div>
 </section>
 
-<!-- 7 Pagos -->
+<!-- 8 Pagos -->
 <section class="band" id="pagos">
   <div class="in split">
     <div>
-      <div class="sec-h"><span class="num">7</span><div><h2>Mis pagos</h2><p class="lead">El cliente le paga a Mercado Origen y nosotros te transferimos tu parte: el precio de tus productos menos la comisión de Mercado Origen, que depende del precio de venta de cada producto.</p></div></div>
+      <div class="sec-h"><span class="num">8</span><div><h2>Mis pagos</h2><p class="lead">El cliente le paga a Mercado Origen y nosotros te transferimos tu parte: el precio de tus productos menos la comisión de Mercado Origen, que depende del precio de venta de cada producto.</p></div></div>
       <ul class="steps plain">
         <li style="grid-template-columns:minmax(0,1fr)"><div><h3>Saldo por pagarte</h3><p>Lo que llevas vendido en el periodo abierto, ya sin la comisión.</p></div></li>
         <li style="grid-template-columns:minmax(0,1fr)"><div><h3>Ventas de este periodo</h3><p>Cada pedido con su producto, el valor de la venta, la comisión y lo que queda <b>para ti</b>.</p></div></li>
@@ -597,39 +637,6 @@ a{color:var(--v)}
           </table>
         </div>
       </div>
-    </div>
-  </div>
-</section>
-
-<!-- 8 Perfil -->
-<section class="band" id="perfil" style="background:var(--bg2)">
-  <div class="in split rev">
-    <div class="win full" role="img" aria-label="Pantalla Mi perfil">
-      <div class="bar"><i></i><i></i><i></i><span>mercadoorigen › panel › perfil</span></div>
-      <div style="background:var(--bg);padding:16px;display:grid;gap:12px">
-        <div class="card" style="padding:0;overflow:hidden">
-          <div style="height:130px;background:url({{IMG:img/found/finca-cafetera-pitalito-480.webp}}) center 40%/cover;display:flex;justify-content:flex-end;align-items:flex-start;padding:10px"><span class="btn o" style="min-height:32px">Cambiar portada</span></div>
-          <div style="display:flex;gap:14px;align-items:center;padding:0 16px 16px;flex-wrap:wrap">
-            <span style="width:84px;height:84px;border-radius:50%;background:var(--o);border:4px solid #fff;margin-top:-36px;display:grid;place-items:center;font-weight:900;font-size:26px">LM</span>
-            <dl class="rs" style="font-size:13px"><dt>Código</dt><dd class="mono">EM0012</dd><dt>Municipio</dt><dd>Pitalito · Sur</dd></dl>
-          </div>
-        </div>
-        <div class="card form">
-          <div class="fl"><label>Nombre comercial</label><div class="inp">Café La Montaña</div></div>
-          <div class="fl"><label>Frase corta</label><div class="inp">Café de altura cultivado por tres generaciones</div></div>
-          <div class="fl"><label>Cómo empezó todo</label><div class="inp" style="white-space:normal;min-height:56px">Mi abuelo sembró los primeros cafetos en 1968…</div></div>
-        </div>
-      </div>
-    </div>
-    <div>
-      <div class="sec-h"><span class="num">8</span><div><h2>Mi perfil: cuenta tu historia</h2><p class="lead">Así te presentamos en tu página de embajador. La historia es lo que conecta a los clientes con tu producto.</p></div></div>
-      <ol class="steps">
-        <li><div><h3>Foto y portada</h3><p>Toca tu foto para cambiarla (puedes recortarla) y sube una portada de tu finca, taller o producto.</p></div></li>
-        <li><div><h3>Tu marca</h3><p>Nombre comercial y una frase corta (hasta 280 letras) que sale en tu tarjeta.</p></div></li>
-        <li><div><h3>Tu historia en tres partes</h3><p><b>Cómo empezó todo</b>, <b>dónde estás hoy</b> y <b>lo que sueñas</b>.</p></div></li>
-        <li><div><h3>Redes y contacto</h3><p>Instagram, Facebook, página web y, si quieres, un WhatsApp público para que los clientes te escriban.</p></div></li>
-      </ol>
-      <p style="margin-top:14px;color:var(--ink2)">El municipio y las insignias los gestiona Mercado Origen. Si algo no está bien, escríbenos.</p>
     </div>
   </div>
 </section>

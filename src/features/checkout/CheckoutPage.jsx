@@ -58,9 +58,6 @@ function Summary({ quote, lines, loading, coupon, setCoupon, applyCoupon, remove
         <dt>Envío</dt><dd>{!quote ? '…' : quote.shipping_pending ? 'Según tu ciudad' : quote.shipping ? money(quote.shipping) : 'Gratis'}</dd>
         <dt className="total">Total</dt><dd className="total">{quote ? money(quote.total) : '…'}</dd>
       </dl>
-      {quote && quote.shipping > 0 && quote.subtotal < quote.free_shipping_threshold && (
-        <p className="muted small">Te faltan <b>{money(quote.free_shipping_threshold - quote.subtotal)}</b> para el envío gratis.</p>
-      )}
     </div>
   );
 }
@@ -311,7 +308,7 @@ export default function CheckoutPage() {
                   )}
                 </div>
               )}
-              <p className="ship-note"><Icon name="truck" size={18} />Consolidamos tu pedido en el Huila y lo despachamos en una sola caja.{quote?.shipping_info?.days && <> Llega en {quote.shipping_info.days} días hábiles{quote.shipping_info.courier ? ` con ${quote.shipping_info.courier}` : ''}.</>}</p>
+              <p className="ship-note"><Icon name="truck" size={18} />Consolidamos tu pedido en el Huila y lo despachamos en una sola caja.{quote?.shipping_info?.courier && <> Va con <b>{quote.shipping_info.courier}</b>.</>}</p>
             </section>
 
             <section className="panel co-step" aria-labelledby="co-s3">

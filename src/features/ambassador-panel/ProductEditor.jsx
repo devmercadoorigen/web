@@ -8,14 +8,17 @@ import { useTitle } from '../../lib/useTitle.js';
 import { Icon } from '../../components/ui.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { Field, FormNotice } from '../auth/AuthShell.jsx';
-import { ImageManager } from './ImageManager.jsx';
+import { ImageManager, MAX_PHOTOS } from './ImageManager.jsx';
+import { PhotoGuide, PhotoGuideButton } from './PhotoGuide.jsx';
 import { CommissionButton, CommissionTable } from './Commission.jsx';
+import { EMPTY_MEASURES, MEASURES, MeasureFields, fromMeasures, largest, measure, toMeasures } from './Measures.jsx';
 import { newName, pathFromPublicUrl, uploadPublic } from './images.js';
 import { PRODUCT_STATUS, ProductStatus } from './usePanel.jsx';
+import { missingSteps } from './profileStatus.js';
 
 const EMPTY = {
   name: '', category_id: '', short_description: '', description: '', price: '', compare_at_price: '',
-  stock: '', weight_grams: '', is_age_restricted: false, inventory_source: 'hoko',
+  stock: '', package_format: '', ...EMPTY_MEASURES, is_age_restricted: false, inventory_source: 'hoko',
 };
 
 const toInt = (v) => (v === '' || v === null || v === undefined ? null : Math.round(Number(String(v).replace(/[^\d]/g, ''))));
@@ -45,14 +48,17 @@ export function validateProduct(f, images, variants, hasMockup = false) {
   if (f.name.trim().length < 3) e.name = 'Escribe un nombre de al menos 3 letras.';
   else if (f.name.trim().length > 160) e.name = 'Máximo 160 caracteres.';
   if (!f.category_id) e.category_id = 'Elige la categoría.';
-  if (f.short_description.length > 280) e.short_description = 'Máximo 280 caracteres.';
+  if (!f.short_description.trim()) e.short_description = 'Escribe el resumen del producto.';
+  else if (f.short_description.length > 280) e.short_description = 'Máximo 280 caracteres.';
+  if (!f.description.trim()) e.description = 'Escribe la descripción del producto.';
+  if (f.package_format.trim().length < 3) e.package_format = 'Describe el empaque de cada unidad.';
+  if (!variants.length) MEASURES.forEach((m) => { if (measure(m.key, f[m.key]) === null) e[m.key] = m.error; });
   const price = toInt(f.price);
   if (!price || price < 500) e.price = 'Escribe el precio en pesos (mínimo $500).';
   const compare = toInt(f.compare_at_price);
-  if (compare !== null && compare <= (price || 0)) e.compare_at_price = 'El precio antes debe ser mayor al precio actual.';
+  if (compare !== null && compare <= (price || 0)) e.compare_at_price = 'El precio antes de descuento debe ser mayor al precio de venta.';
   const stock = toInt(f.stock);
   if (f.inventory_source !== 'hoko' && (stock === null || stock < 0)) e.stock = 'Escribe cuántas unidades tienes (puede ser 0).';
-  if (f.weight_grams !== '' && !(toInt(f.weight_grams) > 0)) e.weight_grams = 'Escribe el peso en gramos.';
   // Los productos del catálogo inicial usan la ilustración del empaque mientras llega la foto real.
   if (!images.length && !hasMockup) e.images = 'Sube al menos una foto del producto.';
   const names = new Set();
@@ -61,6 +67,7 @@ export function validateProduct(f, images, variants, hasMockup = false) {
     if (!key) e[`v${i}`] = 'Escribe el nombre de la variante.';
     else if (names.has(key)) e[`v${i}`] = 'Esa presentación está repetida.';
     names.add(key);
+    MEASURES.forEach((m) => { if (measure(m.key, v[m.key]) === null) e[`v${i}_${m.key}`] = m.error; });
   });
   return e;
 }
@@ -101,6 +108,7 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
   const [general, setGeneral] = useState('');
   const [busy, setBusy] = useState(false);
   const [showCommission, setShowCommission] = useState(false);
+  const [showPhotoGuide, setShowPhotoGuide] = useState(false);
 
   const categories = useQuery({
     queryKey: ['categories-all'],
@@ -118,7 +126,7 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('products')
-        .select('*, images:product_images (id, url, thumb_url, alt, width, height, sort_order), variants:product_variants (id, sku, sku_suffix, name, price_override, stock, sort_order)')
+        .select('*, images:product_images (id, url, thumb_url, alt, width, height, sort_order), variants:product_variants (id, sku, sku_suffix, name, attributes, price_override, stock, sort_order)')
         .eq('id', id)
         .eq('ambassador_id', amb.id)
         .maybeSingle();
@@ -130,13 +138,15 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
   useEffect(() => {
     const p = product.data;
     if (!p) return;
+    const byOrder = [...p.variants].sort((a, b) => a.sort_order - b.sort_order);
+    const own = { height_cm: p.height_cm ?? p.package?.height_cm, width_cm: p.width_cm ?? p.package?.width_cm, depth_cm: p.length_cm ?? p.package?.depth_cm, weight_g: p.weight_grams ?? p.package?.weight_g };
     setF({
       name: p.name, category_id: p.category_id, short_description: p.short_description || '', description: p.description || '',
       price: String(p.price), compare_at_price: p.compare_at_price ? String(p.compare_at_price) : '', stock: String(p.stock),
-      weight_grams: p.weight_grams ? String(p.weight_grams) : '', is_age_restricted: p.is_age_restricted, inventory_source: p.inventory_source,
+      package_format: p.package?.format || byOrder.find((v) => v.attributes?.format)?.attributes.format || '', ...fromMeasures(own), is_age_restricted: p.is_age_restricted, inventory_source: p.inventory_source,
     });
     const imgs = [...p.images].sort((a, b) => a.sort_order - b.sort_order).map((i) => ({ ...i, key: i.id }));
-    const vars = [...p.variants].sort((a, b) => a.sort_order - b.sort_order).map((v) => ({ ...v, key: v.id, price_override: v.price_override ? String(v.price_override) : '', stock: String(v.stock) }));
+    const vars = byOrder.map((v) => ({ ...v, ...fromMeasures(v.attributes), key: v.id, price_override: v.price_override ? String(v.price_override) : '', stock: String(v.stock) }));
     setImages(imgs);
     setVariants(vars);
     setOriginal({ images: imgs, variants: vars });
@@ -184,6 +194,8 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
 
   const status = product.data?.status ?? 'borrador';
   const hoko = f.inventory_source === 'hoko';
+  // Sin perfil completo solo se guardan borradores (la base también lo impide).
+  const missing = !admin && ['borrador', 'rechazado'].includes(status) ? missingSteps(amb) : [];
   const manageStock = !hoko || admin;
   // Al corregir un campo, su error desaparece de inmediato.
   const clearError = (k) => setErrors((er) => {
@@ -200,21 +212,31 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
   /** mode: 'draft' (guardar borrador) | 'submit' (publicar; la base lo aprueba sola) | 'save' (guardar cambios) */
   const save = async (mode) => {
     setGeneral('');
+    if (mode === 'submit' && missing.length) return setGeneral(<>Para publicar, <Link className="link" to="/panel/perfil">completa tu perfil</Link>. Mientras tanto, guarda este producto como borrador.</>);
     const e = validateProduct(f, images, variants, !!product.data?.mockup);
     // Un borrador puede guardarse incompleto, salvo lo mínimo para crearlo.
     if (admin && adminF.status === 'rechazado' && !adminF.rejection_reason.trim()) e.rejection_reason = 'Escribe el motivo para que el embajador sepa qué corregir.';
-    const blocking = mode === 'draft' ? Object.fromEntries(Object.entries(e).filter(([k]) => ['name', 'category_id', 'price', 'stock'].includes(k))) : e;
+    // El admin también puede rechazar o deshabilitar un producto incompleto.
+    const partial = mode === 'draft' || (admin && ['borrador', 'rechazado', 'inactivo'].includes(adminF.status));
+    const blocking = partial ? Object.fromEntries(Object.entries(e).filter(([k]) => ['name', 'category_id', 'price', 'stock', 'rejection_reason'].includes(k))) : e;
     setErrors(blocking);
     if (Object.keys(blocking).length) {
-      document.getElementById(`pe-${Object.keys(blocking)[0]}`)?.focus();
-      return setGeneral('Revisa los campos marcados.');
+      // Al primer campo por corregir, en el orden de la pantalla (cuando ya se pintaron los errores).
+      setTimeout(() => {
+        const first = document.querySelector('.pe-grid .field-error');
+        first?.closest('.field')?.querySelector('input, select, textarea')?.focus({ preventScroll: true });
+        first?.scrollIntoView({ block: 'center' });
+      });
+      return setGeneral('Falta información: completa los campos marcados en rojo.');
     }
     setBusy(true);
     try {
+      const measures = variants.length ? largest(variants.map(toMeasures)) : toMeasures(f);
       const row = {
         name: f.name.trim(), category_id: f.category_id, short_description: f.short_description.trim() || null,
         description: f.description.trim() || null, price: toInt(f.price), compare_at_price: toInt(f.compare_at_price),
-        weight_grams: toInt(f.weight_grams), is_age_restricted: f.is_age_restricted,
+        weight_grams: measures.weight_g, length_cm: measures.depth_cm, width_cm: measures.width_cm, height_cm: measures.height_cm,
+        package: { ...product.data?.package, ...measures, format: f.package_format.trim() || null }, is_age_restricted: f.is_age_restricted,
         // Con inventario en la bodega el stock solo lo cambia la sincronización (o el admin).
         ...(manageStock ? { stock: toInt(f.stock) ?? 0 } : {}),
       };
@@ -265,7 +287,7 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
       const removedV = original.variants.filter((v) => !keepV.has(v.id));
       if (removedV.length) await supabase.from('product_variants').delete().in('id', removedV.map((v) => v.id));
       for (const [i, v] of withAutoSuffixes(variants).entries()) {
-        const vr = { name: v.name.trim(), sku_suffix: v.sku_suffix.toUpperCase(), price_override: null, sort_order: i, ...(manageStock ? { stock: toInt(v.stock) ?? 0 } : {}) };
+        const vr = { name: v.name.trim(), sku_suffix: v.sku_suffix.toUpperCase(), price_override: null, sort_order: i, attributes: { ...v.attributes, ...toMeasures(v) }, ...(manageStock ? { stock: toInt(v.stock) ?? 0 } : {}) };
         const { error } = v.id
           ? await supabase.from('product_variants').update(vr).eq('id', v.id)
           : await supabase.from('product_variants').insert({ ...vr, product_id: productId });
@@ -320,10 +342,25 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
         <div className={`notice notice-${notice[0] === 'verde' ? 'ok' : 'mute'}`}><Icon name="leaf" size={18} /><div>{notice[1]}</div></div>
       ) : null}
 
+      {missing.length > 0 && (
+        <Link to="/panel/perfil" className="pn-callout">
+          <Icon name="user" size={24} />
+          <div>
+            <b>Para publicar, primero completa tu perfil</b>
+            <span>Te falta: {missing.map((s) => s.label).join(' · ')}. Este producto lo puedes guardar como borrador.</span>
+          </div>
+          <Icon name="arrow" size={20} stroke={2.4} />
+        </Link>
+      )}
+
       <form className="pe-grid" noValidate onSubmit={(e) => { e.preventDefault(); save(!admin && (isNew || ['borrador', 'rechazado'].includes(status)) ? 'submit' : 'save'); }}>
         <div className="pe-main">
           <section className="panel form">
-            <h2 className="panel-title">Fotos</h2>
+            <div className="field-head">
+              <h2 className="panel-title">Fotos</h2>
+              <PhotoGuideButton open={showPhotoGuide} onToggle={() => setShowPhotoGuide((v) => !v)} />
+            </div>
+            {showPhotoGuide && <PhotoGuide count={images.length} max={MAX_PHOTOS} />}
             <ImageManager images={images} onChange={(v) => { setImages(v); clearError('images'); }} onError={(m) => notify(m, 'error')} />
             {errors.images && <span className="field-error" role="alert">{errors.images}</span>}
           </section>
@@ -339,29 +376,51 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
                 {(categories.data || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </Field>
-            <Field id="pe-short_description" label="Resumen" optional hint={`Aparece en la tarjeta del producto · ${f.short_description.length}/280`} error={errors.short_description}>
+            <Field id="pe-short_description" label="Resumen" hint={`Aparece en la tarjeta del producto · ${f.short_description.length}/280`} error={errors.short_description}>
               <input id="pe-short_description" value={f.short_description} onChange={set('short_description')} maxLength={280} {...errProps('short_description')} />
             </Field>
-            <Field id="pe-description" label="Descripción" optional hint="Ingredientes, proceso, cómo se usa, de qué finca o taller viene.">
-              <textarea id="pe-description" rows={6} value={f.description} onChange={set('description')} />
+            <Field id="pe-description" label="Descripción" hint="Ingredientes, proceso, cómo se usa, de qué finca o taller viene." error={errors.description}>
+              <textarea id="pe-description" rows={6} value={f.description} onChange={set('description')} {...errProps('description')} />
             </Field>
           </section>
 
           <section className="panel form">
-            <h2 className="panel-title">Variantes <span className="field-opt">(opcional)</span></h2>
-            <p className="muted small">Úsalas para opciones del mismo producto <b>al mismo precio</b>, por ejemplo en grano o molido. Si un tamaño cuesta distinto (250 g y 500 g), súbelo como otro producto con su precio. El SKU de cada variante se crea automáticamente.</p>
+            <h2 className="panel-title">Empaque y medidas</h2>
+            <p className="muted small">Son de <b>una unidad ya empacada</b>. Con el peso y las medidas se calcula el costo del envío: si no son reales, el flete sale mal cobrado.</p>
+            <Field id="pe-package_format" label="Empaque de cada unidad" hint="Material y tipo. Ej.: caja plástica transparente, bolsa plástica con cierre ziploc, frasco de vidrio con tapa." error={errors.package_format}>
+              <input id="pe-package_format" value={f.package_format} onChange={set('package_format')} maxLength={160} {...errProps('package_format')} />
+            </Field>
+            {variants.length > 0 ? (
+              <p className="notice notice-mute small"><Icon name="box" size={18} /><span>Tu producto tiene variantes: escribe el alto, ancho, fondo y peso de cada una abajo, en <b>Variantes</b>.</span></p>
+            ) : (
+              <MeasureFields idPrefix="pe" values={f} errors={errors} onChange={(k, value) => { setF((s) => ({ ...s, [k]: value })); clearError(k); }} />
+            )}
+          </section>
+
+          <section className="panel form">
+            <h2 className="panel-title">Variantes</h2>
+            <p className="muted small">Agrégalas solo si tu producto viene en varias presentaciones; cada una lleva sus propias medidas. Úsalas para opciones del mismo producto <b>al mismo precio</b>, por ejemplo en grano o molido. Si un tamaño cuesta distinto (250 g y 500 g), súbelo como otro producto con su precio. El SKU de cada variante se crea automáticamente.</p>
             {variants.map((v, i) => (
               <div key={v.key} className={`variant-row${manageStock ? '' : ' variant-row-nostock'}`}>
                 <Field id={`pv-name-${i}`} label="Presentación"><input id={`pv-name-${i}`} value={v.name} placeholder="1 kg en bolitas" onChange={(e) => { setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, name: e.target.value } : x))); clearError(`v${i}`); }} /></Field>
                 {manageStock && (
                   <Field id={`pv-stock-${i}`} label="Stock"><input id={`pv-stock-${i}`} inputMode="numeric" value={v.stock} onChange={(e) => setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, stock: e.target.value } : x)))} /></Field>
                 )}
-                <button type="button" className="icon-btn" aria-label="Quitar variante" onClick={() => setVariants((vs) => vs.filter((_, j) => j !== i))}><Icon name="close" size={18} /></button>
+                <button type="button" className="icon-btn" aria-label="Quitar variante" onClick={() => { setVariants((vs) => vs.filter((_, j) => j !== i)); setErrors((er) => Object.fromEntries(Object.entries(er).filter(([k]) => !/^v\d/.test(k)))); }}><Icon name="close" size={18} /></button>
+                <div className="variant-measures">
+                  <MeasureFields
+                    idPrefix={`pv-${i}`}
+                    values={v}
+                    errors={errors}
+                    errorKey={(k) => `v${i}_${k}`}
+                    onChange={(k, value) => { setVariants((vs) => vs.map((x, j) => (j === i ? { ...x, [k]: value } : x))); clearError(`v${i}_${k}`); }}
+                  />
+                </div>
                 {errors[`v${i}`] && <span className="field-error variant-err" role="alert">{errors[`v${i}`]}</span>}
                 {v.sku && <span className="sku variant-sku">{v.sku}</span>}
               </div>
             ))}
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setVariants((vs) => [...vs, { key: crypto.randomUUID(), name: '', sku_suffix: '', price_override: '', stock: '0' }])}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setVariants((vs) => [...vs, { ...EMPTY_MEASURES, ...(vs.length ? {} : fromMeasures(f)), key: crypto.randomUUID(), name: '', sku_suffix: '', price_override: '', stock: '0' }])}>
               Agregar variante
             </button>
           </section>
@@ -379,20 +438,15 @@ export function ProductForm({ amb, id, backTo, admin = false }) {
               <input id="pe-price" inputMode="numeric" value={f.price} onChange={set('price')} placeholder="25000" {...errProps('price')} />
             </Field>
             {showCommission && <CommissionTable price={price} />}
-            <Field id="pe-compare_at_price" label="Precio antes" optional hint="Si está en oferta, se muestra tachado." error={errors.compare_at_price}>
+            <Field id="pe-compare_at_price" label="Precio antes de descuento" optional hint="Solo si está en oferta: se muestra tachado junto al precio de venta." error={errors.compare_at_price}>
               <input id="pe-compare_at_price" inputMode="numeric" value={f.compare_at_price} onChange={set('compare_at_price')} {...errProps('compare_at_price')} />
             </Field>
             {price > 0 && <p className="price-preview">{compare > price && <s>{money(compare)}</s>} <b>{money(price)}</b></p>}
-            <div className={manageStock ? 'form-2' : undefined}>
-              {manageStock && (
+            {manageStock && (
                 <Field id="pe-stock" label="Unidades" hint={hoko ? 'Admin: normalmente lo pone la sincronización con la bodega.' : undefined} error={errors.stock}>
                   <input id="pe-stock" inputMode="numeric" value={f.stock} onChange={set('stock')} {...errProps('stock')} />
                 </Field>
-              )}
-              <Field id="pe-weight_grams" label="Peso (g)" optional error={errors.weight_grams}>
-                <input id="pe-weight_grams" inputMode="numeric" value={f.weight_grams} onChange={set('weight_grams')} {...errProps('weight_grams')} />
-              </Field>
-            </div>
+            )}
             {hoko && !admin && (
               <p className="notice notice-mute small">
                 <Icon name="truck" size={18} />
