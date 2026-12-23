@@ -321,7 +321,7 @@ function SiteTexts() {
           <Field id="c-ig" label="Instagram"><input id="c-ig" type="url" value={st.contact.instagram || ''} onChange={setC('instagram')} /></Field>
           <Field id="c-fb" label="Facebook"><input id="c-fb" type="url" value={st.contact.facebook || ''} onChange={setC('facebook')} /></Field>
           <Field id="c-tt" label="TikTok"><input id="c-tt" type="url" value={st.contact.tiktok || ''} onChange={setC('tiktok')} /></Field>
-          <Field id="c-gr" label="Enlace para opinar en Google" optional hint="Perfil de Empresa en Google → Pedir opiniones. Vacío = no se muestra el botón."><input id="c-gr" type="url" value={st.contact.google_reviews || ''} onChange={setC('google_reviews')} placeholder="https://g.page/r/…/review" /></Field>
+          <Field id="c-gr" label="Enlace para opinar en Google" optional hint="Perfil de Empresa en Google → Pedir opiniones. Sale en el correo de pedido entregado. Vacío = no se incluye."><input id="c-gr" type="url" value={st.contact.google_reviews || ''} onChange={setC('google_reviews')} placeholder="https://g.page/r/…/review" /></Field>
         </div>
         <div className="form-actions"><button type="button" className="btn btn-green" onClick={saveSettings}>Guardar textos</button></div>
       </section>
