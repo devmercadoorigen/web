@@ -14,7 +14,7 @@ Persona natural mayor de edad o persona jurídica que accede a la PLATAFORMA par
 
 ### 2.2. EMBAJADOR
 
-Persona natural comerciante o persona jurídica que, previa inscripción y aprobación conforme a los procesos de MERCADO ORIGEN, utiliza la PLATAFORMA para exhibir, ofertar y comercializar productos propios o cuya comercialización está legalmente autorizado a realizar. La denominación “EMBAJADOR” es propia del modelo de Mercado Origen y no implica por sí sola mandato, representación, agencia, sociedad o vínculo laboral con el OPERADOR.
+Persona natural comerciante o persona jurídica que, previa inscripción y aceptación de estos términos, utiliza la PLATAFORMA para exhibir, ofertar y comercializar productos propios o cuya comercialización está legalmente autorizado a realizar. La denominación “EMBAJADOR” es propia del modelo de Mercado Origen y no implica por sí sola mandato, representación, agencia, sociedad o vínculo laboral con el OPERADOR.
 
 ### 2.3. Marketplace
 
@@ -61,9 +61,9 @@ El alcance de la actuación de MERCADO ORIGEN en recaudo, liquidación de fondos
 
 ## 5. CONDICIONES PARA LOS EMBAJADORES
 
-### 5.1. Vinculación y aprobación
+### 5.1. Inscripción y permanencia
 
-La inscripción como EMBAJADOR está sujeta a revisión y aprobación por MERCADO ORIGEN. El OPERADOR podrá definir criterios de admisión, categorías permitidas, calidad, origen territorial, documentación y capacidad de cumplimiento. La aceptación no constituye garantía de ventas.
+La inscripción como EMBAJADOR es abierta y no requiere aprobación previa: la cuenta se activa al completar el registro, verificar el correo electrónico y aceptar estos términos. El OPERADOR podrá definir requisitos sobre categorías permitidas, calidad, origen territorial, documentación y capacidad de cumplimiento, y podrá revisar en cualquier momento las cuentas y los productos, solicitar información o correcciones, y retirar productos o suspender cuentas que incumplan estos términos o la ley. La inscripción no constituye garantía de ventas.
 
 ### 5.2. Información y legalidad de los productos
 

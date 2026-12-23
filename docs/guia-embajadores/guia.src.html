@@ -119,7 +119,7 @@ a{color:var(--v)}
 
 /* Grid of menu cards */
 .menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-.mi{background:#fff;border-radius:24px;padding:20px;box-shadow:var(--sh);display:grid;gap:8px;align-content:start}
+.mi{background:#fff;color:var(--ink);border-radius:24px;padding:20px;box-shadow:var(--sh);display:grid;gap:8px;align-content:start}
 .mi .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--v50);color:var(--v)}
 .mi .ic svg{width:26px;height:26px}
 .mi p{color:var(--ink2);font-size:16px}
@@ -131,18 +131,18 @@ a{color:var(--v)}
 .kexp span{color:var(--ink2);font-size:16px}
 
 /* Editor mock */
-.form{display:grid;gap:12px}
+.form{display:grid;gap:12px;align-content:start}
 .drop{border:2px dashed #A9CDB4;border-radius:18px;background:var(--v50);padding:16px;text-align:center;display:grid;gap:2px;justify-items:center}
 .drop b{font-size:15px}.drop span,.drop small{font-size:13px;color:var(--ink2)}
 .thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
 .thumbs div{aspect-ratio:1;border-radius:12px;position:relative;overflow:hidden}
-.thumbs div small{position:absolute;left:6px;top:6px;background:var(--v);color:#fff;font-weight:900;font-size:12px;padding:1px 8px;border-radius:99px}
+.thumbs div small{position:absolute;left:4px;top:4px;background:var(--v);color:#fff;font-weight:900;font-size:11px;padding:0 6px;border-radius:99px}
 .fl{display:grid;gap:4px}
 .fl label{font-size:14px;font-weight:800}
 .fl .inp{border:1.5px solid #CBD3CD;border-radius:12px;padding:9px 12px;font-size:15px;background:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fl small{font-size:13px;color:var(--mut)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}
 .price{font-size:22px;font-weight:900}.price s{color:var(--mut);font-size:16px;font-weight:700;margin-right:8px}
 .note{display:flex;gap:8px;align-items:flex-start;font-size:13px;background:var(--bg2);border-radius:12px;padding:10px 12px;color:var(--ink2)}
 .ed{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;padding:16px;background:var(--bg)}
@@ -156,7 +156,7 @@ a{color:var(--v)}
 /* Route */
 .route{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;position:relative;margin:10px 0 36px}
 .route::before{content:"";position:absolute;left:12%;right:12%;top:44px;height:6px;border-radius:6px;background:repeating-linear-gradient(90deg,var(--o) 0 18px,transparent 18px 28px)}
-.stop{display:grid;justify-items:center;text-align:center;gap:10px;padding:0 10px;position:relative}
+.stop{display:grid;align-content:start;justify-items:center;text-align:center;gap:10px;padding:0 10px;position:relative}
 .stop .dot{width:94px;height:94px;border-radius:30px;background:#fff;color:var(--v);display:grid;place-items:center;box-shadow:0 16px 30px -16px rgba(0,0,0,.55)}
 .stop .dot svg{width:42px;height:42px}
 .stop:last-child .dot{background:var(--o);color:var(--ink)}
@@ -242,11 +242,21 @@ a{color:var(--v)}
   .win.float{animation:none}
   .band{padding-block:36px}
   .band{break-inside:avoid}
-  .hero{min-height:1690px;display:flex;flex-direction:column;justify-content:center}
+  /* Verde opaco: la foto con capas transparentes se ve rosada en algunos visores de PDF */
+  .hero{min-height:1740px;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(180deg,#064823,#0B7A3B)}
+  .hero::before{display:none}
+  .hero .win{box-shadow:none}
   .hero .in{width:100%}
   #subir,#hoja{break-before:page}
   .steps>li,.mi,.win,.paper,.lab,.tbl tr,.faq details,.stop,.tip,.inb,.kexp div{break-inside:avoid}
   .faq details>p{display:block}
+  .faq summary::after{display:none}
+  /* Que los 7 pasos de subir un producto quepan en una sola hoja */
+  #subir{padding-block:24px;line-height:1.45}
+  #subir .sec-h{margin-bottom:18px}
+  #subir .steps{gap:9px}
+  #subir .steps>li{padding:12px 16px}
+  #subir .tip{margin-top:10px;padding:12px 16px}
 }
 @media(prefers-reduced-motion:no-preference){
   .win.float{animation:rise .9s cubic-bezier(.22,1,.36,1) both}
@@ -375,13 +385,13 @@ a{color:var(--v)}
 <section class="band" id="entrar" style="background:var(--bg2)">
   <div class="in split">
     <div>
-      <div class="sec-h"><span class="num">2</span><div><h2>Cómo entrar a tu panel</h2><p class="lead">Tu panel vive dentro de la misma tienda de Mercado Origen. Solo necesitas tu cuenta de embajador.</p></div></div>
+      <div class="sec-h"><span class="num">2</span><div><h2>Cómo entrar a tu panel</h2><p class="lead">Tu panel vive dentro de la misma tienda de Mercado Origen. Cualquiera puede ser embajador: tu cuenta queda activa al registrarte, sin aprobación previa.</p></div></div>
       <ol class="steps">
         <li><div><h3>Inicia sesión</h3><p>En la tienda toca el <b>ícono de persona</b> (arriba a la derecha) y entra con tu correo y contraseña o con el botón de <b>Google</b>. Usa el mismo correo con el que te registraste como embajador.</p></div></li>
         <li><div><h3>Abre el menú de tu cuenta</h3><p>Arriba a la derecha toca tu inicial o tu foto.</p></div></li>
         <li><div><h3>Elige «Panel de embajador»</h3><p>Llegas al Inicio de tu panel. Guárdalo en favoritos: la dirección termina en <span class="mono">/panel</span>.</p></div></li>
       </ol>
-      <div class="tip"><svg><use href="#i-bulb"/></svg><p>¿Te sale «Tu cuenta todavía no es de embajador»? Pulsa <b>Crear mi cuenta de embajador</b> y completa los datos de tu marca. Si ya la tenías, escríbenos por WhatsApp con el correo que usaste.</p></div>
+      <div class="tip"><svg><use href="#i-bulb"/></svg><p>¿Aún no te registras como embajador? En <b>Quiero ser embajador</b> completa los datos de tu marca y pulsa <b>Crear mi cuenta de embajador</b>. Si es una cuenta nueva, abre el enlace que te llega al correo y listo: entras a tu panel.</p></div>
     </div>
     <div class="sticky">
       <div class="win full" role="img" aria-label="Menú de la cuenta con la opción Panel de embajador">
@@ -475,7 +485,7 @@ a{color:var(--v)}
         <li><div><h3>Variantes, si las tienes</h3><p>Opciones del mismo producto <b>al mismo precio</b>, como <i>en grano</i> o <i>molido</i>. Si un tamaño cuesta distinto (250 g y 500 g), súbelo como otro producto. Cada variante lleva sus propias medidas y peso. El código (SKU) de cada variante se crea solo.</p></div></li>
         <li><div><h3>Precio</h3>
           <ul><li><b>Precio de venta</b> en pesos, sin puntos (mínimo $500). Toca el signo <b>!</b> para ver qué comisión le corresponde (<a href="#comision">tabla de comisiones</a>).</li><li><b>Precio antes de descuento</b>: el único dato opcional, solo si está en oferta; se muestra tachado.</li><li>Marca la casilla si es <b>bebida alcohólica</b> (solo mayores de 18).</li></ul></div></li>
-        <li><div><h3>Pulsa «Publicar»</h3><p>Tu producto <b>queda publicado de una vez</b> y se crea solo en la bodega. Se verá <b>agotado</b> hasta que la bodega reciba tu mercancía, así que el panel te lleva directo a crear el envío (<a href="#envio">paso 5</a>).</p></div></li>
+        <li><div><h3>Pulsa «Publicar»</h3><p>Tu producto <b>queda publicado de una vez</b> y se crea solo en la bodega. Se verá <b>agotado</b> hasta que la bodega reciba tu mercancía, así que el panel te lleva directo a crear el envío (<a href="#envio">paso 6</a>).</p></div></li>
       </ol>
       <div class="tip"><svg><use href="#i-bulb"/></svg><p>¿No has terminado? Pulsa <b>Guardar borrador</b>: solo tú lo ves y lo terminas después.</p></div>
     </div>
@@ -526,7 +536,7 @@ a{color:var(--v)}
         <li><div><h3>Elige producto y cantidad</h3>
           <ul><li>El <b>producto</b> (y la <b>presentación</b>, si tiene variantes: haz una remisión por cada una).</li><li><b>Unidades que envías</b> y <b>en cuántas cajas</b> van.</li><li><b>Notas para la bodega</b>: frágil, lugar fresco, fecha de vencimiento.</li></ul></div></li>
         <li><div><h3>Mide una unidad ya empacada</h3><p>Fondo, ancho y alto en centímetros y peso en gramos. La bodega los usa para guardarla y cotizar los envíos. La próxima vez se llenan solos.</p></div></li>
-        <li><div><h3>Pulsa «Crear remisión e imprimir hoja»</h3><p>Se abre la hoja en una pestaña nueva, lista para imprimir. Sigue con el <a href="#hoja" style="color:#fff">paso 7</a>.</p></div></li>
+        <li><div><h3>Pulsa «Crear remisión e imprimir hoja»</h3><p>Se abre la hoja en una pestaña nueva, lista para imprimir. Sigue con el <a href="#hoja">paso 7</a>.</p></div></li>
       </ol>
       <div class="win full" role="img" aria-label="Formulario Nuevo envío a la bodega">
         <div class="bar"><i></i><i></i><i></i><span>mercadoorigen › panel › bodega › nueva</span></div>
